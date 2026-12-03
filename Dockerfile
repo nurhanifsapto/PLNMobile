@@ -16,7 +16,7 @@ COPY --from=builder /pln-web /app/pln-web
 RUN mkdir -p /app/data/go
 EXPOSE 8787
 VOLUME ["/app/data"]
-HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
+HEALTHCHECK --interval=30s --timeout=5s --start-period=120s --retries=3 \
   CMD wget -qO- http://127.0.0.1:8787/api/health >/dev/null 2>&1 || exit 1
 ENTRYPOINT ["/app/pln-web"]
 CMD ["serve"]

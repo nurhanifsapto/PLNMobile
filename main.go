@@ -65,7 +65,11 @@ func main() {
 		}
 		return
 	}
-	release, err := lockVault(*vault)
+	lockWait := time.Duration(0)
+	if cmd == "serve" {
+		lockWait = serveLockWait()
+	}
+	release, err := lockVault(*vault, lockWait)
 	if err != nil {
 		log.Fatal("Vault sedang digunakan proses lain: ", err)
 	}

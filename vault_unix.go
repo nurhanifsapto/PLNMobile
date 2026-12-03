@@ -17,7 +17,7 @@ import (
 	"syscall"
 )
 
-func lockVault(path string) (func(), error) {
+func tryLockVault(path string) (func(), error) {
 	if err := os.MkdirAll(filepath.Dir(path), 0700); err != nil {
 		return nil, err
 	}
