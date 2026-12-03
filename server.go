@@ -76,6 +76,10 @@ func (a *App) handler() http.Handler {
 			return
 		}
 		if !strings.HasPrefix(r.URL.Path, "/api/") {
+			if !a.webAccessAllowed(r) {
+				denyWebAccess(w, r)
+				return
+			}
 			static.ServeHTTP(w, r)
 			return
 		}
