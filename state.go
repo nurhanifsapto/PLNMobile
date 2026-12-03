@@ -103,6 +103,7 @@ type GoogleSheetsConfig struct {
 }
 type IntegrationConfig struct {
 	PaymentUsername   string `json:"paymentUsername,omitempty"`
+	AccountFailover   bool   `json:"accountFailover,omitempty"`
 	KeyHash           string `json:"keyHash"`
 	Secret            string `json:"secret"`
 	Enabled           bool   `json:"enabled"`

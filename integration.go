@@ -80,15 +80,27 @@ func integrationSignature(secret, timestamp, method, requestURI string, body []b
 
 func (e *Engine) integrationSettings() M {
 	c := e.store.read().Integration
-	return M{"enabled": c.Enabled, "payEnabled": c.PayEnabled, "maxTotal": c.MaxTotal, "autoPayEnabled": c.AutoPayEnabled, "forceAlloPayLater": c.ForceAlloPayLater, "paymentUsername": c.PaymentUsername, "keyConfigured": c.KeyHash != "" && c.Secret != ""}
+	return M{
+		"enabled":           c.Enabled,
+		"payEnabled":        c.PayEnabled,
+		"maxTotal":          c.MaxTotal,
+		"autoPayEnabled":    c.AutoPayEnabled,
+		"forceAlloPayLater": c.ForceAlloPayLater,
+		"paymentUsername":   c.PaymentUsername,
+		"accountFailover":   c.AccountFailover,
+		"keyConfigured":     c.KeyHash != "" && c.Secret != "",
+	}
 }
 
-func (e *Engine) setPaymentAccount(username string) (M, error) {
+func (e *Engine) setPaymentAccount(username string, failover ...bool) (M, error) {
 	err := e.store.update(func(s *State) error {
 		if username != "" && s.Accounts[username] == nil {
 			return errors.New("akun pembayaran tidak ditemukan")
 		}
 		s.Integration.PaymentUsername = username
+		if len(failover) > 0 {
+			s.Integration.AccountFailover = failover[0]
+		}
 		return nil
 	})
 	if err != nil {
@@ -102,6 +114,141 @@ func integrationUsername(config IntegrationConfig, requested string) string {
 		return config.PaymentUsername
 	}
 	return requested
+}
+
+// integrationAccountCandidates returns the ordered list of PLN usernames to try.
+// When AccountFailover is enabled (or both configured and requested usernames are empty),
+// ready accounts are collected with primary/requested first; non-ready accounts are skipped
+// if at least one ready account exists.
+func (e *Engine) integrationAccountCandidates(requested string) ([]string, bool) {
+	state := e.store.read()
+	primary := integrationUsername(state.Integration, requested)
+	if !state.Integration.AccountFailover && primary != "" {
+		return []string{primary}, false
+	}
+
+	ready := make([]string, 0, len(state.Accounts))
+	for u, acc := range state.Accounts {
+		if acc != nil && acc.Status == "ready" && u != primary {
+			ready = append(ready, u)
+		}
+	}
+	sort.Strings(ready)
+
+	out := make([]string, 0, len(ready)+1)
+	if primary != "" {
+		if acc := state.Accounts[primary]; acc != nil {
+			if acc.Status == "ready" || len(ready) == 0 {
+				out = append(out, primary)
+			}
+		} else if len(ready) == 0 {
+			out = append(out, primary)
+		}
+	}
+	out = append(out, ready...)
+	if len(out) == 0 {
+		out = append(out, primary)
+	}
+	return out, state.Integration.AccountFailover
+}
+
+// rankCandidatesByBalance orders accounts stably into three tiers:
+// 0 = confirmed bound with readable balance/limit >= neededAmount
+// 1 = bound with unreadable/unknown balance or lookup failed
+// 2 = confirmed unbound or readable balance/limit < neededAmount
+func (e *Engine) rankCandidatesByBalance(ctx context.Context, candidates []string, method string, neededAmount int64) ([]string, bool) {
+	if len(candidates) == 0 || neededAmount <= 0 || (method != "ALLOWALLET" && method != "ALLOPAYLATER" && method != "MOTIONPAY") {
+		return candidates, true
+	}
+	type ranked struct {
+		user string
+		tier int
+		bal  int64
+	}
+	items := make([]ranked, 0, len(candidates))
+	hasViable := false
+	for _, u := range candidates {
+		res, err := e.walletBalance(ctx, u, method)
+		tier := 1
+		var bal int64
+		if err == nil {
+			binded := res["isBinded"] == true
+			readable := res["readable"] == true
+			bal = num(res["amount"])
+			if !binded {
+				tier = 2
+			} else if readable {
+				if bal >= neededAmount {
+					tier = 0
+					hasViable = true
+				} else {
+					tier = 2
+				}
+			} else {
+				hasViable = true
+			}
+		} else {
+			hasViable = true
+		}
+		items = append(items, ranked{user: u, tier: tier, bal: bal})
+	}
+	sort.SliceStable(items, func(i, j int) bool {
+		return items[i].tier < items[j].tier
+	})
+	out := make([]string, len(items))
+	for i, it := range items {
+		out[i] = it.user
+	}
+	return out, hasViable
+}
+
+func isPermanentMeterError(err error) bool {
+	code := failureCode(err, nil)
+	return code == "METER_INVALID" || code == "METER_TYPE_MISMATCH" || code == "PURCHASE_LIMIT_EXCEEDED" || code == "DENOMINATION_UNAVAILABLE" || code == "ORDER_IN_PROGRESS"
+}
+
+func isPreDebitFailoverError(err error, order *Order) bool {
+	if err == nil {
+		return false
+	}
+	if order == nil {
+		return !isPermanentMeterError(err)
+	}
+	// Never fail over if payment already entered debit / OTP / pending / ambiguous post-confirm stage.
+	if order.Status == "prepare_failed" {
+		return !isPermanentMeterError(err)
+	}
+	if order.Status == "payment_setup_failed" || isAlloSetupFailure(order) {
+		return true
+	}
+	// Allo confirm/PayLater eligibility or limit checks happen strictly BEFORE payment-h5 (allo_debit).
+	if (order.PaymentStage == "allo_confirm" || order.PaymentStage == "allo_paylater_plan") &&
+		(strings.Contains(err.Error(), "pembayaran belum dikirim") || strings.Contains(err.Error(), "debit tidak dikirim")) {
+		return true
+	}
+	return false
+}
+
+func (e *Engine) releaseOrderForFailover(o *Order, nextUsername string) {
+	if o == nil {
+		return
+	}
+	_ = e.store.update(func(s *State) error {
+		if o.ExternalRef != "" && s.IntegrationRefs[o.ExternalRef] == o.ID {
+			delete(s.IntegrationRefs, o.ExternalRef)
+		}
+		if saved := s.Orders[o.ID]; saved != nil {
+			if saved.Status == "unknown" && (saved.PaymentStage == "allo_confirm" || saved.PaymentStage == "allo_paylater_plan") {
+				saved.Status = "payment_setup_failed"
+				saved.ErrorCode = "PAYLATER_UNAVAILABLE"
+			}
+			saved.ExternalRef = ""
+			if nextUsername != "" {
+				saved.Message = strings.TrimSpace(saved.Message) + " (dialihkan ke akun " + nextUsername + ")"
+			}
+		}
+		return nil
+	})
 }
 
 func (e *Engine) setIntegrationAlloPayLater(enabled bool) (M, error) {
@@ -183,9 +330,9 @@ func integrationOrderByIdentifier(s State, identifier string) *Order {
 	return nil
 }
 
-func (e *Engine) integrationPrepare(ctx context.Context, refID, username, meter string, amount int64, method string, autoPayOnCreate bool) (*Order, bool, error) {
+func (e *Engine) integrationExecuteOrder(ctx context.Context, refID, username, meter string, amount int64, method string, autoPayOnCreate bool) (*Order, error) {
 	if !externalRefPattern.MatchString(refID) {
-		return nil, false, errors.New("ref_id harus 1–80 karakter: huruf, angka, titik, garis, titik dua, atau underscore")
+		return nil, errors.New("ref_id harus 1–80 karakter: huruf, angka, titik, garis, titik dua, atau underscore")
 	}
 	resolve := func() (*Order, error) {
 		order := integrationOrderByIdentifier(e.store.read(), refID)
@@ -207,19 +354,94 @@ func (e *Engine) integrationPrepare(ctx context.Context, refID, username, meter 
 		return order, nil
 	}
 	if e.store.read().IntegrationRefs[refID] != "" {
-		order, err := resolve()
-		return order, false, err
+		return resolve()
 	}
+
 	config := e.store.read().Integration
 	effective := integrationPaymentMethod(config, method)
-	account := integrationUsername(config, username)
-	o := &Order{ID: randomID(), ExternalRef: refID, Username: account, RequestedUsername: username, AccountOverridden: account != username, Meter: meter, Amount: amount, Method: effective, AutoPayOnCreate: autoPayOnCreate, RequestedMethod: method, MethodOverridden: effective != method}
-	result, err := e.prepare(ctx, o)
-	if errors.Is(err, errExternalRefExists) {
-		order, err := resolve()
-		return order, false, err
+	candidates, failoverEnabled := e.integrationAccountCandidates(username)
+	if failoverEnabled && len(candidates) > 1 {
+		candidates, _ = e.rankCandidatesByBalance(ctx, candidates, effective, amount)
 	}
-	return result, err == nil, err
+
+	var lastOrder *Order
+	var lastErr error
+	for idx, cand := range candidates {
+		o := &Order{
+			ID:                randomID(),
+			ExternalRef:       refID,
+			Username:          cand,
+			RequestedUsername: username,
+			AccountOverridden: cand != username,
+			Meter:             meter,
+			Amount:            amount,
+			Method:            effective,
+			AutoPayOnCreate:   autoPayOnCreate,
+			RequestedMethod:   method,
+			MethodOverridden:  effective != method,
+		}
+		result, err := e.prepare(ctx, o)
+		if errors.Is(err, errExternalRefExists) {
+			return resolve()
+		}
+		if err != nil {
+			lastOrder, lastErr = result, err
+			if failoverEnabled && idx+1 < len(candidates) && isPreDebitFailoverError(err, result) {
+				e.diagnostic(result, "h2h_account_failover", M{"from": cand, "to": candidates[idx+1], "stage": "prepare", "reason": err.Error()})
+				e.releaseOrderForFailover(result, candidates[idx+1])
+				continue
+			}
+			return result, err
+		}
+
+		// Order is now quoted; if autoPayOnCreate is disabled, return quote immediately.
+		if !autoPayOnCreate {
+			return result, nil
+		}
+
+		// If admin fee pushed total above this account's readable balance while another candidate has enough, switch before debit.
+		if failoverEnabled && idx+1 < len(candidates) && result.Total > amount && (effective == "ALLOWALLET" || effective == "ALLOPAYLATER" || effective == "MOTIONPAY") {
+			if balRes, balErr := e.walletBalance(ctx, cand, effective); balErr == nil {
+				if balRes["isBinded"] == false || (balRes["readable"] == true && num(balRes["amount"]) < result.Total) {
+					if _, ok := e.rankCandidatesByBalance(ctx, candidates[idx+1:], effective, result.Total); ok {
+						e.diagnostic(result, "h2h_account_failover", M{"from": cand, "to": candidates[idx+1], "stage": "pre_pay_balance", "total": result.Total})
+						_ = e.store.update(func(s *State) error {
+							if saved := s.Orders[result.ID]; saved != nil {
+								saved.Status = "failed"
+								saved.ErrorCode = "INSUFFICIENT_BALANCE"
+								saved.Message = fmt.Sprintf("Saldo/limit %s tidak cukup untuk total Rp%d (dialihkan ke akun %s)", cand, result.Total, candidates[idx+1])
+							}
+							return nil
+						})
+						e.releaseOrderForFailover(result, candidates[idx+1])
+						continue
+					}
+				}
+			}
+		}
+
+		paidOrder, payErr := e.autoPayCreatedOrder(ctx, result)
+		if payErr != nil {
+			lastOrder, lastErr = paidOrder, payErr
+			if failoverEnabled && idx+1 < len(candidates) && isPreDebitFailoverError(payErr, paidOrder) {
+				e.diagnostic(paidOrder, "h2h_account_failover", M{"from": cand, "to": candidates[idx+1], "stage": "pre_debit", "reason": payErr.Error()})
+				e.releaseOrderForFailover(paidOrder, candidates[idx+1])
+				continue
+			}
+			return paidOrder, payErr
+		}
+		return paidOrder, nil
+	}
+	return lastOrder, lastErr
+}
+
+func (e *Engine) integrationPrepare(ctx context.Context, refID, username, meter string, amount int64, method string, autoPayOnCreate bool) (*Order, bool, error) {
+	if e.store.read().IntegrationRefs[refID] != "" {
+		o, err := e.integrationExecuteOrder(ctx, refID, username, meter, amount, method, false)
+		return o, false, err
+	}
+	o, err := e.integrationExecuteOrder(ctx, refID, username, meter, amount, method, autoPayOnCreate)
+	return o, err == nil, err
 }
 
 func integrationReadBody(w http.ResponseWriter, r *http.Request) ([]byte, error) {
@@ -326,8 +548,8 @@ func (a *App) integrationHandler(w http.ResponseWriter, r *http.Request) {
 			fail(400, "body JSON tidak valid")
 			return
 		}
-		input.Username = integrationUsername(a.engine.store.read().Integration, input.Username)
-		balance, balanceErr := a.engine.walletBalance(r.Context(), input.Username, input.Method)
+		candidates, _ := a.engine.integrationAccountCandidates(input.Username)
+		balance, balanceErr := a.engine.walletBalance(r.Context(), candidates[0], input.Method)
 		if balanceErr != nil {
 			failErr(400, balanceErr, nil)
 			return
@@ -339,27 +561,50 @@ func (a *App) integrationHandler(w http.ResponseWriter, r *http.Request) {
 			fail(400, "body JSON tidak valid")
 			return
 		}
-		input.Username = integrationUsername(a.engine.store.read().Integration, input.Username)
-		unlock := a.engine.lock(input.Username)
-		account, accountErr := a.engine.account(input.Username)
+		candidates, failoverEnabled := a.engine.integrationAccountCandidates(input.Username)
 		var meter M
-		if accountErr == nil {
-			meter, accountErr = a.engine.meterWithQuota(r.Context(), account, input.Meter)
+		var accountErr error
+		usedUser := candidates[0]
+		for idx, cand := range candidates {
+			usedUser = cand
+			unlock := a.engine.lock(cand)
+			account, err := a.engine.account(cand)
+			if err == nil {
+				meter, err = a.engine.meterWithQuota(r.Context(), account, input.Meter)
+			}
+			unlock()
+			accountErr = err
+			if err == nil {
+				break
+			}
+			if !failoverEnabled || idx+1 >= len(candidates) || isPermanentMeterError(err) {
+				break
+			}
 		}
-		unlock()
 		if accountErr != nil {
 			failErr(400, accountErr, nil)
 			return
 		}
-		jsonResponse(w, 200, M{"ok": true, "data": M{"group": "PRABAYAR", "productCode": "PLN_PREPAID", "meter": input.Meter, "meterNo": meter["meter_no"], "name": meter["name"], "tariff": meter["energy_type"], "powerVA": meter["energy"], "subsidized": meter["is_subsidized"], "purchaseQuota": meter["purchaseQuota"]}})
+		jsonResponse(w, 200, M{"ok": true, "data": M{"username": usedUser, "group": "PRABAYAR", "productCode": "PLN_PREPAID", "meter": input.Meter, "meterNo": meter["meter_no"], "name": meter["name"], "tariff": meter["energy_type"], "powerVA": meter["energy"], "subsidized": meter["is_subsidized"], "purchaseQuota": meter["purchaseQuota"]}})
 	case r.Method == http.MethodPost && path == "/check-postpaid":
 		var input struct{ Username, Meter string }
 		if integrationDecode(raw, &input) != nil {
 			fail(400, "body JSON tidak valid")
 			return
 		}
-		input.Username = integrationUsername(a.engine.store.read().Integration, input.Username)
-		result, checkErr := a.engine.integrationPostpaidCheck(r.Context(), input.Username, input.Meter)
+		candidates, failoverEnabled := a.engine.integrationAccountCandidates(input.Username)
+		var result M
+		var checkErr error
+		for idx, cand := range candidates {
+			result, checkErr = a.engine.integrationPostpaidCheck(r.Context(), cand, input.Meter)
+			if checkErr == nil {
+				break
+			}
+			code := failureCode(checkErr, nil)
+			if !failoverEnabled || idx+1 >= len(candidates) || code == "METER_INVALID" || code == "METER_TYPE_MISMATCH" {
+				break
+			}
+		}
 		if checkErr != nil {
 			failErr(400, checkErr, nil)
 			return
@@ -391,7 +636,7 @@ func (a *App) integrationHandler(w http.ResponseWriter, r *http.Request) {
 			input.Amount = productAmount
 		}
 		config = a.engine.store.read().Integration
-		o, created, prepareErr := a.engine.integrationPrepare(r.Context(), input.RefID, input.Username, input.Meter, input.Amount, input.Method, config.Enabled && config.PayEnabled && config.AutoPayEnabled && isAlloMethod(integrationPaymentMethod(config, input.Method)))
+		o, prepareErr := a.engine.integrationExecuteOrder(r.Context(), input.RefID, input.Username, input.Meter, input.Amount, input.Method, config.Enabled && config.PayEnabled && config.AutoPayEnabled && isAlloMethod(integrationPaymentMethod(config, input.Method)))
 		if prepareErr != nil {
 			code := 400
 			if errors.Is(prepareErr, errBlockedOrder) || errors.Is(prepareErr, errExternalRefExists) || strings.Contains(prepareErr.Error(), "ref_id sudah") {
@@ -399,13 +644,6 @@ func (a *App) integrationHandler(w http.ResponseWriter, r *http.Request) {
 			}
 			failErr(code, prepareErr, o)
 			return
-		}
-		if created {
-			o, prepareErr = a.engine.autoPayCreatedOrder(r.Context(), o)
-			if prepareErr != nil {
-				failErr(400, prepareErr, o)
-				return
-			}
 		}
 		jsonResponse(w, 200, M{"ok": true, "data": integrationOrderResponse(a.engine.orderView(o))})
 	case r.Method == http.MethodGet && path == "/summary":

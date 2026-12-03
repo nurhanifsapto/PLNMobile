@@ -265,6 +265,7 @@ func (a *App) handler() http.Handler {
 			AttemptID        string `json:"attemptId"`
 			HoldFailedOrders bool   `json:"holdFailedOrders"`
 			AccountDelay     *int   `json:"accountDelaySeconds"`
+			AccountFailover  *bool  `json:"accountFailover"`
 			Total            int64  `json:"total"`
 			Current          string `json:"current"`
 			Password         string `json:"password"`
@@ -483,7 +484,11 @@ func (a *App) handler() http.Handler {
 		case "/api/integration/allo-paylater":
 			result, err = a.engine.setIntegrationAlloPayLater(body.Enabled)
 		case "/api/integration/account":
-			result, err = a.engine.setPaymentAccount(body.Username)
+			if body.AccountFailover != nil {
+				result, err = a.engine.setPaymentAccount(body.Username, *body.AccountFailover)
+			} else {
+				result, err = a.engine.setPaymentAccount(body.Username)
+			}
 		case "/api/integration/rotate":
 			result, err = a.engine.rotateIntegrationCredentials()
 		default:
