@@ -2,6 +2,11 @@ package main
 
 import (
 	"context"
+	"crypto/pbkdf2"
+	"crypto/rand"
+	"crypto/sha256"
+	"encoding/base64"
+	"encoding/hex"
 	"encoding/json"
 	"flag"
 	"fmt"
@@ -9,6 +14,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"strings"
 	"time"
 )
 
@@ -88,6 +94,13 @@ func main() {
 			log.Fatal(err)
 		}
 		return
+	}
+	if cmd == "serve" {
+		if _, statErr := os.Stat(*vault); os.IsNotExist(statErr) {
+			if err := bootstrapVault(*vault); err != nil {
+				log.Fatal("Gagal inisialisasi vault awal: ", err)
+			}
+		}
 	}
 	store, err := openStore(*vault)
 	if err != nil {
@@ -225,4 +238,56 @@ func main() {
 	if err = srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
 		log.Fatal(err)
 	}
+}
+
+func bootstrapVault(path string) error {
+	if b64 := strings.TrimSpace(os.Getenv("PLN_STATE_JSON_B64")); b64 != "" {
+		raw, err := base64.StdEncoding.DecodeString(b64)
+		if err != nil {
+			return fmt.Errorf("PLN_STATE_JSON_B64 tidak valid: %w", err)
+		}
+		state := newState()
+		if err := json.Unmarshal(raw, &state); err != nil {
+			return fmt.Errorf("JSON PLN_STATE_JSON_B64 tidak valid: %w", err)
+		}
+		if state.Admin.Hash == "" {
+			return fmt.Errorf("PLN_STATE_JSON_B64 tidak memiliki admin hash")
+		}
+		s := &Store{path: path, state: state}
+		if err := s.update(func(*State) error { return nil }); err != nil {
+			return err
+		}
+		log.Printf("Bootstrap vault dari PLN_STATE_JSON_B64 berhasil (%d akun, %d riwayat).", len(state.Accounts), len(state.Orders))
+		return nil
+	}
+	pw := strings.TrimSpace(os.Getenv("PLN_ADMIN_PASSWORD"))
+	if pw == "" {
+		pw = "changeme"
+	}
+	salt := make([]byte, 16)
+	if _, err := rand.Read(salt); err != nil {
+		return err
+	}
+	hash, err := pbkdf2.Key(sha256.New, pw, salt, 210000, 32)
+	if err != nil {
+		return err
+	}
+	state := newState()
+	state.Admin = Admin{
+		Salt:  hex.EncodeToString(salt),
+		Hash:  hex.EncodeToString(hash),
+		Iters: 210000,
+	}
+	if k := strings.TrimSpace(os.Getenv("PLN_HMAC_KEY")); k != "" {
+		state.Key = k
+	}
+	if p := strings.TrimSpace(os.Getenv("PLN_HMAC_PREFIX")); p != "" {
+		state.Prefix = p
+	}
+	s := &Store{path: path, state: state}
+	if err := s.update(func(*State) error { return nil }); err != nil {
+		return err
+	}
+	log.Printf("Vault baru diinisialisasi otomatis di %s.", path)
+	return nil
 }
