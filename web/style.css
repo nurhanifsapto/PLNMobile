@@ -420,6 +420,14 @@ dialog[open] {
   color: var(--text-primary);
 }
 
+.balance-tile small {
+  display: block;
+  margin-top: 6px;
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--text-muted);
+}
+
 .balance-tile.highlight strong {
   color: var(--brand-primary);
 }

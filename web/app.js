@@ -258,7 +258,11 @@ if($('checkAllBalances'))$('checkAllBalances').onclick=()=>run($('checkAllBalanc
   const d=await api('/balance/all',{});
   if($('totalAlloWallet'))$('totalAlloWallet').textContent=money(d.totalAlloWallet);
   if($('totalAlloPayLater'))$('totalAlloPayLater').textContent=money(d.totalAlloPayLater);
-  if($('totalCombinedAllo'))$('totalCombinedAllo').textContent=money(d.totalCombinedAllo);
+  const peak=(amount,user)=>amount>0?`Terbesar satu akun ${money(amount)}${user?' · '+esc(user):''}`:'Belum ada akun dengan saldo terbaca';
+  if($('maxAlloWalletNote'))$('maxAlloWalletNote').textContent=peak(d.maxAlloWallet,d.maxAlloWalletAccount);
+  if($('maxAlloPayLaterNote'))$('maxAlloPayLaterNote').textContent=peak(d.maxAlloPayLater,d.maxAlloPayLaterAccount);
+  if($('maxSingleOrder'))$('maxSingleOrder').textContent=money(d.maxSingleOrder);
+  if($('maxSingleOrderNote'))$('maxSingleOrderNote').textContent=d.maxSingleOrder>0?`Lewat ${esc(paymentNames[d.maxSingleOrderMethod]||d.maxSingleOrderMethod)} di akun ${esc(d.maxSingleOrderAccount)}`:'Tidak ada akun yang saldonya terbaca; order bisa gagal';
   const fmt=w=>w?.readable?`<b>${esc(money(w.amount))}</b>${w.balanceType==='cached_limit'?'<small>Cache terakhir</small>':''}`:w?.isBinded?'<small>Tertaut · belum terbaca</small>':'<small>Belum tertaut</small>';
   const rows=(d.accounts||[]).map(a=>`<div class="balance-account-row"><span><b>${esc(a.username)}</b></span><span>${fmt(a.alloWallet)}<small>Allo Wallet</small></span><span>${fmt(a.alloPayLater)}<small>Allo PayLater</small></span><span>${fmt(a.motionPay)}<small>MotionPay</small></span><span class="right">${badge(a.status)}</span></div>`);
   if($('allBalancesList'))$('allBalancesList').innerHTML=rows.length?`<div class="table-strip" style="grid-template-columns:1.3fr 1fr 1fr 0.9fr 0.7fr"><span>Akun PLN</span><span>Allo Wallet</span><span>Limit PayLater</span><span>MotionPay</span><span>Status</span></div>`+rows.join(''):'<p class="hint">Belum ada akun PLN tersambung.</p>';

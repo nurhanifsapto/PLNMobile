@@ -183,6 +183,11 @@ func (e *Engine) allWalletBalances(ctx context.Context) M {
 
 	var totalAllo, totalPayLater, totalMotion int64
 	readableAllo, readablePayLater, readableMotion := 0, 0, 0
+	// A single order is always paid from one account with one method, so the
+	// sums describe stock on hand while these maxima describe what can still
+	// go through. Ranking enforces the same rule: see rankCandidatesByBalance.
+	var maxAllo, maxPayLater int64
+	var maxAlloUser, maxPayLaterUser string
 	items := make([]M, 0, len(usernames))
 
 	for idx, u := range usernames {
@@ -212,12 +217,20 @@ func (e *Engine) allWalletBalances(ctx context.Context) M {
 		paylater := check("ALLOPAYLATER")
 		motion := check("MOTIONPAY")
 		if allo["readable"] == true {
-			totalAllo += num(allo["amount"])
+			amount := num(allo["amount"])
+			totalAllo += amount
 			readableAllo++
+			if amount > maxAllo {
+				maxAllo, maxAlloUser = amount, u
+			}
 		}
 		if paylater["readable"] == true {
-			totalPayLater += num(paylater["amount"])
+			amount := num(paylater["amount"])
+			totalPayLater += amount
 			readablePayLater++
+			if amount > maxPayLater {
+				maxPayLater, maxPayLaterUser = amount, u
+			}
 		}
 		if motion["readable"] == true {
 			totalMotion += num(motion["amount"])
@@ -229,18 +242,34 @@ func (e *Engine) allWalletBalances(ctx context.Context) M {
 		items = append(items, entry)
 	}
 
+	// The largest order any single account can still absorb, whichever method
+	// it would use.
+	maxOrder, maxOrderMethod, maxOrderUser := maxAllo, "ALLOWALLET", maxAlloUser
+	if maxPayLater > maxOrder {
+		maxOrder, maxOrderMethod, maxOrderUser = maxPayLater, "ALLOPAYLATER", maxPayLaterUser
+	}
+	if maxOrder == 0 {
+		maxOrderMethod, maxOrderUser = "", ""
+	}
 	return M{
-		"checkedAt":          now(),
-		"totalAlloWallet":    totalAllo,
-		"totalAlloPayLater":  totalPayLater,
-		"totalMotionPay":     totalMotion,
-		"totalCombinedAllo":  totalAllo + totalPayLater,
-		"totalAll":           totalAllo + totalPayLater + totalMotion,
-		"readableAlloCount":  readableAllo,
-		"readablePayLater":   readablePayLater,
-		"readableMotion":     readableMotion,
-		"accountCount":       len(usernames),
-		"accounts":           items,
+		"checkedAt":              now(),
+		"totalAlloWallet":        totalAllo,
+		"totalAlloPayLater":      totalPayLater,
+		"totalMotionPay":         totalMotion,
+		"totalCombinedAllo":      totalAllo + totalPayLater,
+		"maxAlloWallet":          maxAllo,
+		"maxAlloWalletAccount":   maxAlloUser,
+		"maxAlloPayLater":        maxPayLater,
+		"maxAlloPayLaterAccount": maxPayLaterUser,
+		"maxSingleOrder":         maxOrder,
+		"maxSingleOrderMethod":   maxOrderMethod,
+		"maxSingleOrderAccount":  maxOrderUser,
+		"totalAll":               totalAllo + totalPayLater + totalMotion,
+		"readableAlloCount":      readableAllo,
+		"readablePayLater":       readablePayLater,
+		"readableMotion":         readableMotion,
+		"accountCount":           len(usernames),
+		"accounts":               items,
 	}
 }
 func (e *Engine) prepare(ctx context.Context, o *Order) (*Order, error) {

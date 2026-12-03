@@ -59,13 +59,13 @@
   </div>
   <section class="card balance-hub">
     <div class="card-title">
-      <div><h2>Saldo &amp; limit semua akun</h2><p class="muted">Gabungan Allo Wallet &amp; limit Allo PayLater semua akun PLN aktif (juga tersedia di <code>GET /integrations/v1/balances</code> untuk H2H).</p></div>
+      <div><h2>Saldo &amp; limit semua akun</h2><p class="muted">Total Allo Wallet &amp; limit Allo PayLater semua akun PLN aktif, beserta order terbesar yang masih bisa diproses satu akun (juga tersedia di <code>GET /integrations/v1/balances</code> untuk H2H).</p></div>
       <button type="button" class="secondary small" id="checkAllBalances"><span class="ms sm">account_balance_wallet</span> Cek semua saldo</button>
     </div>
     <div class="balance-summary-grid">
-      <div class="balance-tile"><span>Total Allo Wallet</span><strong id="totalAlloWallet">Rp0</strong></div>
-      <div class="balance-tile"><span>Total Limit Allo PayLater</span><strong id="totalAlloPayLater">Rp0</strong></div>
-      <div class="balance-tile highlight"><span>Total Gabungan Allo</span><strong id="totalCombinedAllo">Rp0</strong></div>
+      <div class="balance-tile"><span>Total Allo Wallet</span><strong id="totalAlloWallet">Rp0</strong><small id="maxAlloWalletNote">Modal semua akun</small></div>
+      <div class="balance-tile"><span>Total Limit Allo PayLater</span><strong id="totalAlloPayLater">Rp0</strong><small id="maxAlloPayLaterNote">Plafon semua akun</small></div>
+      <div class="balance-tile highlight"><span>Order terbesar yang bisa lolos</span><strong id="maxSingleOrder">Rp0</strong><small id="maxSingleOrderNote">Satu order dibayar dari satu akun; saldo antar akun tidak digabung</small></div>
     </div>
     <div id="allBalancesList" class="balance-account-list"><p class="hint">Klik <b>Cek semua saldo</b> untuk menarik saldo terbaru dari semua akun PLN aktif.</p></div>
   </section>
