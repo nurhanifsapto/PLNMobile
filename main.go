@@ -40,6 +40,7 @@ func main() {
 	diagnosticOrder := flags.String("order", "", "opsional: nomor transaksi untuk diagnostik")
 	paylaterOverride := flags.Bool("enabled", false, "aktifkan pengalihan H2H Allo ke PayLater")
 	paymentUsername := flags.String("username", "", "akun pembayaran tersimpan")
+	leanExport := flags.Bool("lean", false, "ekspor tanpa riwayat order (ringan untuk env Dokploy)")
 	if len(os.Args) > 2 {
 		_ = flags.Parse(os.Args[2:])
 	}
@@ -88,6 +89,16 @@ func main() {
 			log.Fatal("Tidak bisa membaca vault untuk ekspor: ", err)
 		}
 		state := store.read()
+		if *leanExport {
+			state.Orders = map[string]*SavedOrder{}
+			state.WebhookEvents = map[string]*WebhookEvent{}
+			state.IntegrationRefs = map[string]string{}
+			state.Sessions = map[string]Session{}
+			if err := json.NewEncoder(os.Stdout).Encode(state); err != nil {
+				log.Fatal(err)
+			}
+			return
+		}
 		enc := json.NewEncoder(os.Stdout)
 		enc.SetIndent("", "  ")
 		if err := enc.Encode(state); err != nil {
