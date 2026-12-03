@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Docs · GerbangData PLN</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+:root {
+  --bg0:#07101c; --bg1:#0b1830; --ink:#eef4ff; --muted:#93a4c3;
+  --line:rgba(255,255,255,.12); --accent:#7dd3fc; --accent2:#a78bfa;
+  --ok:#34d399; --radius:22px; --shadow:0 20px 60px rgba(0,0,0,.45);
+  --font:"Instrument Sans", ui-sans-serif, system-ui, sans-serif;
+  --mono:"JetBrains Mono", ui-monospace, monospace;
+}
+* { box-sizing: border-box; }
+body {
+  margin:0; font-family:var(--font); color:var(--ink);
+  background:
+    radial-gradient(900px 500px at 12% -10%, rgba(125,211,252,.28), transparent 55%),
+    radial-gradient(800px 480px at 88% 0%, rgba(167,139,250,.22), transparent 50%),
+    linear-gradient(180deg, var(--bg1), var(--bg0));
+  min-height:100vh;
+}
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+.wrap { max-width: 980px; margin: 0 auto; padding: 1.25rem 1.1rem 3rem; }
+.top {
+  display:flex; justify-content:space-between; align-items:center; gap:1rem; flex-wrap:wrap;
+  margin-bottom: 1.1rem;
+}
+.brand { display:inline-flex; align-items:center; gap:.6rem; font-weight:700; }
+.orb {
+  width:28px; height:28px; border-radius:10px;
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  box-shadow: 0 8px 24px rgba(125,211,252,.35);
+}
+.glass {
+  background: linear-gradient(145deg, rgba(255,255,255,.14), rgba(255,255,255,.05));
+  border:1px solid var(--line);
+  box-shadow: var(--shadow), inset 0 1px 0 rgba(255,255,255,.22);
+  backdrop-filter: blur(22px) saturate(140%);
+  -webkit-backdrop-filter: blur(22px) saturate(140%);
+  border-radius: var(--radius);
+  padding: 1.1rem 1.15rem;
+  margin-bottom: 1rem;
+}
+h1 { margin:0 0 .35rem; font-size:1.7rem; letter-spacing:-.03em; }
+h2 { margin:0 0 .7rem; font-size:1.05rem; letter-spacing:-.02em; }
+h3 { margin:1rem 0 .45rem; font-size:.92rem; color:var(--muted); text-transform:uppercase; letter-spacing:.06em; }
+p, li { color: #d7e3f7; line-height:1.55; }
+.muted { color: var(--muted); }
+.toc a { display:inline-block; margin:.15rem .55rem .15rem 0; }
+.mono, code {
+  font-family: var(--mono); font-size: .84rem;
+  background: rgba(0,0,0,.28); border:1px solid rgba(255,255,255,.08);
+  border-radius:8px; padding:.12rem .4rem;
+}
+pre {
+  white-space: pre-wrap; word-break: break-word;
+  background: rgba(0,0,0,.32); border:1px solid rgba(255,255,255,.08);
+  border-radius:14px; padding:.85rem; overflow:auto;
+  font-family: var(--mono); font-size:.78rem; line-height:1.45;
+}
+.btn {
+  display:inline-flex; align-items:center; gap:.4rem;
+  border:0; border-radius:14px; padding:.65rem 1rem; font:inherit; font-weight:600;
+  color:#041018; background: linear-gradient(135deg, #9ae6ff, #c4b5fd);
+  text-decoration:none;
+}
+.btn.ghost {
+  background: rgba(255,255,255,.08); color: var(--ink);
+  border:1px solid rgba(255,255,255,.12);
+}
+table { width:100%; border-collapse:collapse; font-size:.88rem; }
+th, td { text-align:left; padding:.55rem .35rem; border-bottom:1px solid rgba(255,255,255,.08); vertical-align:top; }
+th { color:var(--muted); font-size:.75rem; text-transform:uppercase; letter-spacing:.05em; font-weight:600; }
+.pill {
+  display:inline-flex; padding:.15rem .5rem; border-radius:999px; font-size:.72rem; font-weight:600;
+  background: rgba(52,211,153,.12); border:1px solid rgba(52,211,153,.25); color:#bbf7d0;
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div class="brand"><span class="orb"></span> GerbangData PLN · Docs</div>
+    <div style="display:flex; gap:.5rem; flex-wrap:wrap">
+      <a class="btn ghost" href="/">Buka Console</a>
+      <a class="btn" href="/login">Login</a>
+    </div>
+  </div>
+
+  <section class="glass">
+    <h1>Dokumentasi</h1>
+    <p class="muted">Console SaaS untuk hit API lokal Pengendali/PLNMobile lewat proxy + Cloudflare tunnel. Hostname tetap: <code>https://pln.gerbangdata.my.id</code></p>
+    <div class="toc">
+      <a href="#mulai">Mulai</a>
+      <a href="#auth">Login</a>
+      <a href="#akun">Akun & apiKey</a>
+      <a href="#trx">Transaksi</a>
+      <a href="#webhook">Webhook</a>
+      <a href="#api">API GerbangData</a>
+      <a href="#ops">Operasional</a>
+    </div>
+  </section>
+
+  <section class="glass" id="mulai">
+    <h2>Mulai cepat</h2>
+    <ol>
+      <li>Pastikan <strong>PLNMobile.exe</strong> jalan di laptop (<code>:8002</code>).</li>
+      <li>Jalankan proxy + tunnel: <code>Desktop\PLN\start-stable-tunnel.bat</code></li>
+      <li>Buka <a href="https://pln.gerbangdata.my.id/">https://pln.gerbangdata.my.id/</a></li>
+      <li>Login → pilih akun PLN → transaksi / pantau webhook.</li>
+    </ol>
+  </section>
+
+  <section class="glass" id="auth">
+    <h2>Login console</h2>
+    <ul>
+      <li>Password default instalasi: <code>changeme</code> (ganti di Settings setelah masuk).</li>
+      <li>Session cookie HttpOnly: <code>gd_session</code>.</li>
+      <li>Endpoint: <code>POST /api/login</code> · <code>POST /api/logout</code> · <code>POST /api/password</code></li>
+    </ul>
+  </section>
+
+  <section class="glass" id="akun">
+    <h2>Akun PLN & apiKey</h2>
+    <p>apiKey <strong>tidak diisi manual</strong>. Server membaca otomatis dari <code>PLNMobile_config.json</code>.</p>
+    <p>Daftar akun diambil dari <code>GET /getListAccounts</code> (upstream PLNMobile). Setelah login, UI memaksa pilih akun aktif.</p>
+  </section>
+
+  <section class="glass" id="trx">
+    <h2>Transaksi</h2>
+    <ul>
+      <li><code>idtrx</code> dibuat otomatis (timestamp ms). Unik per transaksi.</li>
+      <li><code>kode_produk</code> dropdown nominal: 20rb–1jt.</li>
+      <li><strong>Cek dulu</strong> mengirim <code>check=1</code> untuk memastikan data pelanggan. Hasil "Meter valid" belum berarti token terbeli.</li>
+      <li>Setelah cek berhasil, klik <strong>Lanjut order</strong> untuk mengirim dengan ID transaksi baru dan tanpa <code>check=1</code>. Jika Auto check dimatikan di Settings, pengiriman langsung tersedia setelah konfirmasi.</li>
+      <li><code>payNumber</code> dan <code>payPin</code> muncul sesuai metode bayar; <code>voucherId</code> untuk VOUCHER, <code>maxDenom=1</code> untuk validasi nominal, dan <code>skipPay=1</code> hanya untuk CIMB_TF.</li>
+      <li>Hasil cek menampilkan rincian pelanggan dan meter dalam daftar; respons teknis tetap tersedia di bagian bawah.</li>
+      <li>Kirim lewat <code>POST /api/trx/send</code> (auth wajib). apiKey di-inject server-side dan tidak ditampilkan di respons transaksi.</li>
+    </ul>
+    <h3>Contoh body /api/trx/send</h3>
+<pre>{
+  "endpoint": "/token",
+  "username": "08xxxxxxxxxx",
+  "idtrx": "1790415660000",
+  "params": {
+    "kode_produk": "20000",
+    "tujuan": "1423xxxxxxx",
+    "payMethod": "ALLOWALLET",
+    "check": "1"
+  }
+}</pre>
+  </section>
+
+  <section class="glass" id="webhook">
+    <h2>Webhook Pengendali → GerbangData</h2>
+    <p>Endpoint publik/local:</p>
+    <ul>
+      <li>Lokal (disarankan untuk wire same-machine): <code>http://127.0.0.1:8787/webhook/pengendali</code></li>
+      <li>Publik: <code>https://pln.gerbangdata.my.id/webhook/pengendali</code></li>
+    </ul>
+    <p>Di Settings klik <strong>Wire ke PLNMobile config</strong> untuk set:</p>
+    <ul>
+      <li><code>webhookEnabled=true</code></li>
+      <li><code>webhookMethod=POST</code></li>
+      <li><code>webhookEvents=["sukses","gagal","menunggu","manual"]</code></li>
+      <li><code>webhookSecret</code> = secret GerbangData</li>
+    </ul>
+    <p><span class="pill">PENTING</span> Restart PLNMobile setelah wire supaya config kebaca.</p>
+
+    <h3>Headers</h3>
+    <table>
+      <thead><tr><th>Header</th><th>Isi</th></tr></thead>
+      <tbody>
+        <tr><td><code>X-Webhook-Event</code></td><td>mis. <code>trx.sukses</code></td></tr>
+        <tr><td><code>X-Webhook-Signature</code></td><td><code>sha256=&lt;hmac_hex&gt;</code> dari raw body dengan secret</td></tr>
+        <tr><td><code>Content-Type</code></td><td><code>application/json</code></td></tr>
+      </tbody>
+    </table>
+
+    <h3>Payload contoh</h3>
+<pre>{
+  "event": "trx.sukses",
+  "provider": "PLNMobile",
+  "idtrx": "1718000000000",
+  "username": "08123456789",
+  "type": "pulsa",
+  "kode_produk": "P5",
+  "tujuan": "08123456789",
+  "status": "sukses",
+  "message": "...",
+  "saldo_awal": 100000,
+  "saldo_akhir": 95000,
+  "request_time": 1718000000000,
+  "updated_time": 1718000003000
+}</pre>
+    <p class="muted">Event masuk ke inbox UI <strong>Webhooks</strong> (+ disimpan SQLite <code>data/saas.db</code>). Kegagalan webhook tidak memengaruhi hasil transaksi di Pengendali.</p>
+  </section>
+
+  <section class="glass" id="api">
+    <h2>API GerbangData (ringkas)</h2>
+    <table>
+      <thead><tr><th>Method</th><th>Path</th><th>Auth</th><th>Ket</th></tr></thead>
+      <tbody>
+        <tr><td>GET</td><td><code>/health</code></td><td>tidak</td><td>healthcheck</td></tr>
+        <tr><td>GET</td><td><code>/docs</code></td><td>tidak</td><td>halaman ini</td></tr>
+        <tr><td>POST</td><td><code>/api/login</code></td><td>tidak</td><td><code>{"password":"..."}</code></td></tr>
+        <tr><td>GET</td><td><code>/api/me</code></td><td>ya</td><td>akun + status apiKey</td></tr>
+        <tr><td>GET</td><td><code>/api/accounts</code></td><td>ya</td><td>list akun PLN</td></tr>
+        <tr><td>GET/POST</td><td><code>/api/settings</code></td><td>ya</td><td>toggle check, akun, webhook secret</td></tr>
+        <tr><td>GET</td><td><code>/api/idtrx</code></td><td>ya</td><td>idtrx baru</td></tr>
+        <tr><td>POST</td><td><code>/api/trx/send</code></td><td>ya</td><td>kirim transaksi ke PLNMobile</td></tr>
+        <tr><td>GET</td><td><code>/api/webhooks</code></td><td>ya</td><td>inbox event</td></tr>
+        <tr><td>POST</td><td><code>/api/wire-webhook</code></td><td>ya</td><td>tulis webhook ke PLNMobile_config.json</td></tr>
+        <tr><td>POST</td><td><code>/webhook/pengendali</code></td><td>HMAC</td><td>callback Pengendali</td></tr>
+        <tr><td>GET</td><td><code>/balance</code>, <code>/token</code>, …</td><td>ya</td><td>proxy ke upstream <code>:8002</code> (apiKey auto)</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="glass" id="ops">
+    <h2>Operasional</h2>
+    <ul>
+      <li>Proxy lokal: <code>http://127.0.0.1:8787</code> → upstream <code>http://127.0.0.1:8002</code></li>
+      <li>Named tunnel Cloudflare: hostname <code>pln.gerbangdata.my.id</code>, tunnel <code>pln-console</code></li>
+      <li>Jangan buka HTML via <code>file://</code> (CORS / HTTP 0).</li>
+      <li>Jangan share URL publik + password ke orang asing.</li>
+      <li>Folder: <code>C:\Users\VCGamers\Desktop\PLN\</code> · UI <code>app/index.html</code> · docs <code>app/docs.html</code></li>
+    </ul>
+  </section>
+
+  <p class="muted" style="text-align:center;margin-top:1.5rem">GerbangData PLN · wrapper client untuk API lokal berlisensi, bukan clone aplikasi Pengendali.</p>
+</div>
+</body>
+</html>

@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#FAFAFA"><title>PLN Mobile</title><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/receipt.css"><script defer src="/receipt.js"></script><script defer src="/app.js"></script><script defer src="/webhook.js"></script><script defer src="/integration-ui.js"></script><script defer src="/payment-settings.js"></script><script defer src="/gsheets.js"></script></head>
+<body>
+<main id="loginScreen" class="login"><div class="brand"><span class="logo"><span class="ms fill">bolt</span></span> PLN Mobile</div><h1>Selamat datang kembali</h1><p class="muted">Masuk untuk mengelola token, akun PLN, dan integrasi H2H.</p><form id="loginForm"><label>Password dashboard<input id="loginPassword" type="password" autocomplete="current-password" placeholder="Masukkan password dashboard" required></label><button><span class="ms sm">login</span> Masuk ke dashboard</button><p id="loginError" class="error" role="alert"></p></form></main>
+<div id="shell" hidden>
+<aside class="sidebar">
+  <a class="brand" href="/" aria-label="Dashboard PLN Mobile"><span class="logo"><span class="ms fill">bolt</span></span> PLN <b>Mobile</b></a>
+  <nav class="side-nav" aria-label="Navigasi utama">
+    <span class="nav-caption">Workspace</span>
+    <button data-tab="dashboard" class="active"><span class="ms">dashboard</span> Dashboard</button>
+    <button data-tab="history"><span class="ms">receipt_long</span> Riwayat transaksi <span class="nav-count" id="navHistoryCount">0</span></button>
+    <button data-tab="pln-data"><span class="ms">electric_meter</span> Data PLN</button>
+    <button data-tab="accounts"><span class="ms">manage_accounts</span> Akun &amp; sesi</button>
+    <span class="nav-caption">Integrasi</span>
+    <button data-tab="integration"><span class="ms">hub</span> API H2H</button>
+    <button data-tab="webhooks"><span class="ms">webhook</span> Webhook &amp; Sheets</button>
+    <button data-tab="settings"><span class="ms">settings</span> Pengaturan</button>
+  </nav>
+  <div class="sidebar-footer">
+    <span class="engine"><span class="live-dot"></span> Go 8.1.1 · aktif</span>
+    <button class="ghost small" id="logout"><span class="ms sm">logout</span> Keluar</button>
+  </div>
+</aside>
+<div class="shell-main">
+<main class="workspace">
+<section id="dashboard">
+  <div class="heading">
+    <div>
+      <h1>Ringkasan transaksi</h1>
+      <p class="muted">Pantau order, cek pelanggan, dan kelola pembelian token prabayar.</p>
+    </div>
+    <div class="heading-actions">
+      <a class="api-guide-link" href="/api/orders/export" download="pln-mobile-orders.csv"><span class="ms sm">download</span> Export CSV</a>
+      <a class="api-guide-link" href="/diagnostics.html" target="_blank" rel="noopener"><span class="ms sm">monitoring</span> Diagnostik</a>
+      <button id="reload" class="cta-split"><span class="cta-split-icon"><span class="ms sm">refresh</span></span><span>Perbarui</span></button>
+    </div>
+  </div>
+  <div class="stats">
+    <article class="kpi-card hero">
+      <div class="kpi-top"><span class="kpi-label">Total pembelian</span><span class="kpi-icon hero-badge"><span class="ms fill">bolt</span></span></div>
+      <div class="kpi-value-row"><strong id="totalSuccess">Rp0</strong><span class="kpi-pill on-brand">Prabayar</span></div>
+      <span class="kpi-meta">Akumulasi transaksi berhasil</span>
+    </article>
+    <article class="kpi-card">
+      <div class="kpi-top"><span class="kpi-label">Transaksi berhasil</span><span class="kpi-icon obsidian-badge"><span class="ms">check_circle</span></span></div>
+      <div class="kpi-value-row"><strong id="countSuccess">0</strong><span class="kpi-pill positive">Token terbit</span></div>
+      <span class="kpi-meta">Terverifikasi dari struk PLN</span>
+    </article>
+    <article class="kpi-card">
+      <div class="kpi-top"><span class="kpi-label">Perlu dicek</span><span class="kpi-icon sky-badge"><span class="ms">schedule</span></span></div>
+      <div class="kpi-value-row"><strong id="countPending">0</strong><span class="kpi-pill neutral">Antrean</span></div>
+      <span class="kpi-meta">Pending, OTP, atau perlu rekonsiliasi</span>
+    </article>
+    <article class="kpi-card">
+      <div class="kpi-top"><span class="kpi-label">Akun PLN aktif</span><span class="kpi-icon cobalt-badge"><span class="ms">verified_user</span></span></div>
+      <div class="kpi-value-row"><strong id="countAccounts">0</strong><span class="kpi-pill positive">Auto-refresh</span></div>
+      <span class="kpi-meta">Tersambung di vault lokal</span>
+    </article>
+  </div>
+  <section class="card balance-hub">
+    <div class="card-title">
+      <div><h2>Saldo &amp; limit semua akun</h2><p class="muted">Gabungan Allo Wallet &amp; limit Allo PayLater semua akun PLN aktif (juga tersedia di <code>GET /integrations/v1/balances</code> untuk H2H).</p></div>
+      <button type="button" class="secondary small" id="checkAllBalances"><span class="ms sm">account_balance_wallet</span> Cek semua saldo</button>
+    </div>
+    <div class="balance-summary-grid">
+      <div class="balance-tile"><span>Total Allo Wallet</span><strong id="totalAlloWallet">Rp0</strong></div>
+      <div class="balance-tile"><span>Total Limit Allo PayLater</span><strong id="totalAlloPayLater">Rp0</strong></div>
+      <div class="balance-tile highlight"><span>Total Gabungan Allo</span><strong id="totalCombinedAllo">Rp0</strong></div>
+    </div>
+    <div id="allBalancesList" class="balance-account-list"><p class="hint">Klik <b>Cek semua saldo</b> untuk menarik saldo terbaru dari semua akun PLN aktif.</p></div>
+  </section>
+  <div class="bento-analytics">
+    <section class="card chart-card">
+      <div class="card-title">
+        <div><h2>Performa transaksi</h2><p class="muted">Volume harian 7 hari terakhir (hari tersibuk disorot).</p></div>
+        <span class="pill muted" id="chartPeriodPill">7 Hari</span>
+      </div>
+      <div class="chart-wrap">
+        <div class="bar-chart" id="perfBarChart" aria-label="Grafik transaksi 7 hari terakhir"></div>
+      </div>
+      <div class="chart-legend"><span id="chartPeakLabel">Belum ada transaksi 7 hari terakhir</span><strong id="chartPeakTotal">Rp0</strong></div>
+    </section>
+    <section class="card">
+      <div class="card-title"><h2>Tingkat keberhasilan</h2><span class="pill positive" id="gaugeStatusPill">Live</span></div>
+      <div class="gauge-wrap">
+        <svg class="gauge-svg" viewBox="0 0 240 132" id="successGaugeSvg" role="img" aria-label="Gauge tingkat keberhasilan transaksi"></svg>
+        <div class="gauge-center"><strong id="successRateValue">0%</strong><span>Rasio sukses</span></div>
+      </div>
+      <div class="sub-kpi-grid">
+        <div class="sub-kpi-tile"><span class="sub-label">Order H2H</span><div class="sub-val-row"><strong id="countH2H">0</strong><span class="micro-pill amber">API ↗</span></div></div>
+        <div class="sub-kpi-tile"><span class="sub-label">Dashboard</span><div class="sub-val-row"><strong id="countDash">0</strong><span class="micro-pill dark">Web ↗</span></div></div>
+      </div>
+    </section>
+  </div>
+</section>
+<section id="history" hidden>
+  <div class="heading">
+    <div>
+      <h1>Transaksi &amp; riwayat</h1>
+      <p class="muted">Cek pelanggan, beli token prabayar, pantau, filter, dan ekspor seluruh transaksi.</p>
+    </div>
+    <div class="heading-actions">
+      <button type="button" id="syncPLNToHistory" class="secondary small"><span class="ms sm">sync</span> Tarik dari PLN</button>
+      <a class="api-guide-link" href="/api/orders/export" download="pln-mobile-orders.csv"><span class="ms sm">download</span> Export CSV</a>
+      <a class="api-guide-link" href="/diagnostics.html" target="_blank" rel="noopener"><span class="ms sm">monitoring</span> Diagnostik</a>
+      <button type="button" id="reloadHistoryPage" class="cta-split"><span class="cta-split-icon"><span class="ms sm">refresh</span></span><span>Perbarui</span></button>
+    </div>
+  </div>
+  <div class="columns">
+    <section class="card purchase">
+      <div class="card-title"><h2>Beli token</h2><span class="pill">Prabayar</span></div>
+      <form id="purchaseForm">
+        <label>Akun PLN<select id="account" required></select></label>
+        <label>ID pelanggan / nomor meter<input id="meter" inputmode="numeric" pattern="[0-9]{10,15}" placeholder="Masukkan 10–15 digit" required></label>
+        <label>Nominal<select id="amount" required><option value="">Cek pelanggan untuk melihat nominal PLN</option></select></label>
+        <p id="kwhPreview" class="kwh-preview" hidden></p>
+        <label>Pembayaran<select id="method"><option value="ALLOWALLET">Allo Wallet · bayar langsung</option><option value="ALLOPAYLATER">Allo PayLater · otomatis 1 bulan</option><option value="MOTIONPAY">MotionPay · bayar dengan PIN</option><option value="BILPAY">BilPay · halaman pembayaran</option><option value="CIMB">CIMB Doku · instruksi pembayaran</option><option value="CIMB_TF">CIMB Transfer · virtual account</option><option value="NAGARI">Nagari · instruksi pembayaran</option></select></label>
+        <p id="methodHint" class="hint"></p>
+        <p id="purchasePreferenceStatus" class="hint" role="status">Pilihan akun dan pembayaran otomatis disimpan di browser ini.</p>
+        <div id="walletStatus" class="wallet-status"><span id="walletSummary">Saldo Allo Wallet belum dicek</span><button type="button" id="checkWallet" class="ghost small">Cek saldo</button></div>
+        <div class="row"><button type="button" id="checkMeter" class="secondary">Cek pelanggan</button><button id="prepare">Lanjutkan →</button></div>
+        <p class="hint">Total biaya ditampilkan sebelum kamu membayar.</p>
+      </form>
+    </section>
+    <section class="card customer">
+      <div class="card-title"><h2>Detail pelanggan</h2><span id="meterBadge" class="pill muted">Belum dicek</span></div>
+      <div id="meterResult" class="empty"><span class="empty-icon"><span class="ms xl">electric_bolt</span></span><h3>Mulai dari nomor meter</h3><p>Nama, daya, sisa limit kWh, dan detail pelanggan akan muncul di sini.</p></div>
+    </section>
+  </div>
+  <section class="card history">
+    <div class="card-title">
+      <div><h2>Semua transaksi</h2><p class="muted">Klik baris transaksi untuk melihat token, rincian struk, dan log webhook.</p></div>
+      <input id="search" aria-label="Cari riwayat" placeholder="Cari nomor TRX / meter...">
+    </div>
+    <div class="history-toolbar">
+      <div class="status-pills" id="historyFilterPills" role="tablist" aria-label="Filter status transaksi">
+        <button type="button" data-status-filter="all" class="active">Semua</button>
+        <button type="button" data-status-filter="success">Berhasil</button>
+        <button type="button" data-status-filter="pending_group">Perlu dicek</button>
+        <button type="button" data-status-filter="failed_group">Gagal</button>
+      </div>
+    </div>
+    <div class="table-strip" aria-hidden="true"><span>Pelanggan &amp; No. TRX</span><span>Waktu &amp; Metode</span><span>Total &amp; Akun</span><span>Status</span></div>
+    <div id="historyList"></div>
+    <div class="pln-paging" id="historyPager">
+      <button type="button" class="ghost small" id="ordersPrev" disabled><span class="ms sm">chevron_left</span> Sebelumnya</button>
+      <span id="ordersPageInfo">Hal 1 / 1</span>
+      <button type="button" class="ghost small" id="ordersNext" disabled>Berikutnya <span class="ms sm">chevron_right</span></button>
+    </div>
+  </section>
+</section>
+<section id="pln-data" hidden>
+  <div class="heading"><div><h1>Meter &amp; riwayat PLN</h1><p class="muted">Data langsung dari akun PLN yang dipilih, termasuk faktur PDF.</p></div></div>
+  <div class="pln-controls"><label>Akun PLN<select id="dataAccount"></select></label><button type="button" class="secondary small" id="refreshPLNData">Perbarui data</button></div>
+  <div class="pln-grid">
+    <section class="card">
+      <div class="card-title"><h2>Meter tersimpan</h2><span id="meterCount" class="pill">—</span></div>
+      <div class="history-toolbar">
+        <div class="status-pills" id="meterSortPills" role="tablist" aria-label="Urutkan meter">
+          <button type="button" data-meter-sort="az" class="active">A–Z</button>
+          <button type="button" data-meter-sort="za">Z–A</button>
+          <button type="button" data-meter-sort="num">Nomor</button>
+        </div>
+      </div>
+      <div id="savedMeters" class="pln-list"><p class="hint">Pilih akun untuk melihat meter.</p></div>
+      <form id="addMeterForm" class="compact-form"><label>Tambahkan ID pelanggan / meter<input id="savedMeterNumber" inputmode="numeric" pattern="[0-9]{10,15}" placeholder="10–15 digit" required></label><label>Nama panggilan (opsional)<input id="savedMeterName" maxlength="80" placeholder="Contoh: Rumah"></label><button class="secondary small">Simpan ke akun PLN</button></form>
+    </section>
+    <section class="card">
+      <div class="card-title"><h2>Metode pembayaran PLN</h2><button type="button" class="ghost small" id="refreshGateways">Cek metode</button></div>
+      <div class="history-toolbar">
+        <div class="status-pills" id="gatewaySortPills" role="tablist" aria-label="Urutkan metode pembayaran">
+          <button type="button" data-gw-sort="active_first" class="active">Aktif dulu</button>
+          <button type="button" data-gw-sort="active_only">Aktif saja</button>
+          <button type="button" data-gw-sort="az">A–Z</button>
+        </div>
+      </div>
+      <div id="gatewayList" class="pln-list"><p class="hint">Status metode akan diambil dari PLN.</p></div>
+    </section>
+  </div>
+  <section class="card history pln-history"><div class="card-title"><div><h2>Riwayat akun PLN</h2><p class="muted">Termasuk transaksi dari luar dashboard ini.</p></div><div class="heading-actions"><button type="button" class="secondary small" id="importPLNHistoryBtn"><span class="ms sm">sync</span> Impor ke Riwayat Dashboard</button><button type="button" class="ghost small" id="refreshPLNHistory">Muat riwayat</button></div></div><div id="plnHistoryList" class="pln-list"><p class="hint">Pilih akun untuk memuat riwayat.</p></div><div class="pln-paging"><button type="button" class="secondary small" id="historyPrev" disabled>← Sebelumnya</button><span id="historyPage">Halaman 1</span><button type="button" class="secondary small" id="historyNext" disabled>Berikutnya →</button></div></section>
+</section>
+<section id="accounts" hidden>
+  <div class="heading">
+    <div><h1>Akun &amp; sesi</h1><p class="muted">Daftar akun PLN tersambung. Sesi diperbarui otomatis selama server berjalan.</p></div>
+    <div class="heading-actions">
+      <button type="button" id="openAccountLogin" class="cta-split"><span class="cta-split-icon"><span class="ms sm">person_add</span></span><span>Sambungkan akun</span></button>
+    </div>
+  </div>
+  <div id="accountList" class="account-grid"></div>
+</section>
+<section id="webhooks" hidden>
+  <div class="heading"><div><h1>Webhook &amp; Google Sheets</h1><p class="muted">Kirim perubahan status order ke endpoint HTTPS milikmu dan sinkronkan otomatis ke Google Sheets.</p></div></div>
+  <div class="webhook-layout">
+    <section class="card"><div class="card-title"><h2>Endpoint webhook</h2><span id="webhookBadge" class="pill">Belum aktif</span></div><form id="webhookForm"><label>URL tujuan HTTPS<input id="webhookURL" type="url" inputmode="url" placeholder="https://webkamu.com/api/pln/webhook" autocomplete="url"></label><label class="webhook-toggle"><input id="webhookEnabled" type="checkbox"><span>Aktifkan pengiriman otomatis</span></label><div class="row"><button id="saveWebhook">Simpan webhook</button><button type="button" class="secondary" id="testWebhook">Kirim event tes</button></div></form><div id="webhookSecretBox" class="webhook-secret" hidden><strong>Signing secret · salin sekarang</strong><p>Secret ini hanya ditampilkan sekali. Simpan di server penerima untuk verifikasi tanda tangan.</p><div class="secret-row"><code id="webhookSecret"></code><button type="button" class="secondary small" id="copyWebhookSecret">Salin</button></div></div><div class="webhook-actions"><button type="button" class="ghost small" id="rotateWebhookSecret">Ganti signing secret</button><span>Penggantian menonaktifkan webhook sampai secret baru dipasang di web kamu.</span></div></section>
+    <section class="card">
+      <div class="card-title"><h2>Google Sheets Sync</h2><span id="gsheetsBadge" class="pill muted">Belum aktif</span></div>
+      <p class="muted">Catat otomatis setiap transaksi (No TRX, Ref ID, meter, nominal, status, token) ke Google Spreadsheet via Apps Script Web App.</p>
+      <form id="gsheetsForm">
+        <label>Google Apps Script Web App URL<input id="gsheetsURL" type="url" inputmode="url" placeholder="https://script.google.com/macros/s/.../exec"></label>
+        <label>Secret verifikasi (opsional)<input id="gsheetsSecret" type="password" autocomplete="off" placeholder="Opsional: samakan dengan SECRET di Code.gs"></label>
+        <label class="webhook-toggle"><input id="gsheetsEnabled" type="checkbox"><span>Sinkronkan otomatis setiap status transaksi berubah</span></label>
+        <div class="row">
+          <button id="saveGsheets">Simpan Sheets</button>
+          <button type="button" class="secondary" id="testGsheets">Tes kirim</button>
+        </div>
+      </form>
+      <div class="webhook-actions">
+        <button type="button" class="ghost small" id="syncAllGsheets">Sync semua riwayat</button>
+        <span id="gsheetsStatus">Tempel Web App URL dari Google Apps Script lalu aktifkan.</span>
+      </div>
+      <details>
+        <summary>Template Google Apps Script (Code.gs) · siap salin</summary>
+        <div class="json-toolbar" style="margin-top:8px"><span>Extensions → Apps Script → Deploy Web App (Anyone)</span><button type="button" class="secondary small" id="copyGsheetsTemplate">Salin script</button></div>
+        <pre class="webhook-example" id="gsheetsTemplate"></pre>
+      </details>
+    </section>
+  </div>
+  <section class="card history"><div class="card-title"><div><h2>Riwayat pengiriman webhook</h2><p class="muted">Setiap percobaan dan respons endpoint tercatat di sini.</p></div><button type="button" class="ghost small" id="reloadWebhooks">Perbarui</button></div><div id="webhookEvents" class="delivery-list"><p class="hint">Belum ada event.</p></div></section>
+</section>
+<section id="integration" hidden>
+  <div class="heading">
+    <div><h1>API Host-to-Host</h1><p class="muted">Cek meter, buat penawaran, pantau order, dan terima hasilnya lewat webhook.</p></div>
+    <div class="heading-actions">
+      <a class="api-guide-link" href="/diagnostics.html" target="_blank" rel="noopener"><span class="ms sm">monitoring</span> Diagnostik order</a>
+      <a class="api-guide-link" href="/integration-guide.html" target="_blank" rel="noopener"><span class="ms sm">menu_book</span> Panduan API</a>
+    </div>
+  </div>
+  <div class="webhook-layout">
+    <section class="card"><div class="card-title"><h2>Akses API</h2><span id="integrationBadge" class="pill">Belum aktif</span></div><form id="integrationForm"><label class="webhook-toggle"><input id="integrationEnabled" type="checkbox"><span>Aktifkan API host-to-host</span></label><label class="webhook-toggle"><input id="integrationPayEnabled" type="checkbox"><span>Izinkan pembayaran dari API</span></label><label class="webhook-toggle"><input id="integrationAutoPayEnabled" type="checkbox"><span>Bayar otomatis order H2H baru via Allo</span></label><label class="webhook-toggle"><input id="integrationForceAlloPayLater" type="checkbox"><span>Otomatis pakai Allo PayLater 1 bulan untuk H2H Allo</span></label><p class="hint">Saat aktif, order baru dengan ALLOWALLET atau metode kosong diarahkan ke ALLOPAYLATER. Akun H2H mengikuti pilihan tersimpan di Pengaturan → Akun pembayaran; jika belum diatur, mengikuti username request.</p><label>Batas total pembayaran per order<input id="integrationMaxTotal" type="number" min="0" max="10000000" step="1000" value="0" inputmode="numeric"></label><p class="hint">Saat auto-bayar aktif, POST order H2H ALLOWALLET atau ALLOPAYLATER langsung memulai pembayaran. PayLater memakai tenor 1 bulan; total pelunasan termasuk biaya harus dalam batas API. Order lama dan retry tetap perlu dibayar manual. MotionPay tetap memakai PIN di dashboard.</p><button id="saveIntegration">Simpan akses API</button></form><div id="integrationCredentialBox" class="webhook-secret" hidden><strong>Kredensial API · salin sekarang</strong><p>API key dan signing secret hanya tampil sekali. Simpan keduanya di backend web kamu.</p><label>API key<code id="integrationKey"></code></label><button type="button" class="secondary small" id="copyIntegrationKey">Salin API key</button><label>Signing secret<code id="integrationSecret"></code></label><button type="button" class="secondary small" id="copyIntegrationSecret">Salin secret</button></div><div class="webhook-actions"><button type="button" class="ghost small" id="rotateIntegration">Ganti key &amp; secret</button><span>Key lama langsung tidak berlaku; API dijeda sampai diaktifkan kembali.</span></div></section>
+    <section class="card"><h2>Alur integrasi</h2><p class="hint">PRABAYAR: cek pelanggan, order, bayar. PASCABAYAR: cek tagihan saja; pembayaran belum tersedia.</p><div class="webhook-guide"><div><span>1</span><p><b>Check ID</b> untuk cek pelanggan, limit, dan nominal yang tersedia.</p></div><div><span>2</span><p><b>Create order</b> dengan <code>ref_id</code> unik dari web kamu; respons berisi nomor TRX dan total.</p></div><div><span>3</span><p>Jika auto-bayar Allo aktif, create order langsung memproses pembayaran. Jika tidak, panggil <b>pay</b> dengan total yang sama. Status belum pasti tidak boleh dibayar ulang.</p></div><div><span>4</span><p>Gunakan <b>order status</b> dan webhook bertanda tangan untuk hasil akhir dan token.</p></div></div><div class="api-endpoints"><code>GET /integrations/v1/products</code><code>GET /integrations/v1/summary</code><code>GET /integrations/v1/balances · SALDO GABUNGAN</code><code>GET /integrations/v1/accounts</code><code>POST /integrations/v1/balance</code><code>POST /integrations/v1/check · PRABAYAR</code><code>POST /integrations/v1/check-postpaid · PASCABAYAR</code><code>POST /integrations/v1/orders · PRABAYAR</code><code>GET /integrations/v1/orders?status=&amp;meter=&amp;method=&amp;limit=</code><code>GET /integrations/v1/orders/export · CSV</code><code>GET /integrations/v1/orders/{id atau ref_id}</code><code>POST /integrations/v1/orders/{id}/pay</code><code>POST /integrations/v1/orders/{id}/retry</code><code>POST /integrations/v1/orders/{id}/refresh</code></div><p class="hint">API ini memakai Bearer key + HMAC-SHA256. Panduan API memuat contoh request dan rumus tanda tangan.</p></section>
+  </div>
+  <section class="card history">
+    <div class="card-title">
+      <div><h2>Katalog produk &amp; kode H2H</h2><p class="muted">Gunakan kode <code>product_code</code> di bawah saat memanggil <code>POST /integrations/v1/orders</code> (ketersediaan tiap meter selalu diverifikasi lewat <code>/check</code>).</p></div>
+      <span class="pill">16 Produk</span>
+    </div>
+    <div class="table-strip" aria-hidden="true"><span>Kode Produk</span><span>Nominal</span><span>Jenis &amp; Dukungan</span><span>Aksi</span></div>
+    <div id="productCatalogList" class="product-list"><p class="hint">Memuat daftar produk…</p></div>
+  </section>
+</section>
+<section id="settings" hidden>
+  <div class="heading"><div><h1>Pengaturan</h1><p class="muted">Atur akun pembayaran H2H, kebijakan order gagal, dan keamanan dashboard.</p></div></div>
+  <div class="settings-grid">
+    <section class="card account-login"><h2>Akun pembayaran</h2><form id="paymentAccountForm"><label>Akun PLN untuk order H2H<select id="paymentAccount"><option value="">Memuat akun…</option></select></label><p class="hint">Akun yang disimpan menggantikan username dari web pengirim untuk cek pelanggan, saldo, dan order H2H baru. Akun ini juga menjadi pilihan awal di dashboard. Transaksi yang sudah dibuat tetap memakai akun asal.</p><button id="savePaymentAccount" type="submit">Simpan akun pembayaran</button><p id="paymentAccountStatus" class="hint" role="status"></p></form></section>
+    <section class="card account-login"><h2>Transaksi gagal &amp; jeda akun</h2><form id="orderSettingsForm"><label>Jika penawaran atau penyiapan pembayaran gagal</label><div class="segmented-control" id="holdFailedTabs" role="tablist" aria-label="Kebijakan transaksi gagal"><button type="button" data-hold-failed="true">Pending · cek PLN Mobile</button><button type="button" data-hold-failed="false" class="active">Langsung gagal</button></div><input type="hidden" id="holdFailedOrders" value="false"><p class="hint">Pilih <b>Pending · cek PLN Mobile</b> agar order yang gagal sebelum debit ditahan dulu sehingga bisa dicek di aplikasi PLN Mobile sebelum order ulang manual. Nomor TRX dan ref_id tetap.</p><label>Jeda antar akun latar belakang (detik)<input id="accountDelaySeconds" type="number" min="0" max="300" step="1" value="0" required></label><p class="hint">0 = tanpa jeda. Membantu menghindari rate-limit saat refresh sesi banyak akun.</p><button>Simpan pengaturan transaksi</button></form></section>
+    <section class="card account-login"><h2>Ganti password dashboard</h2><form id="passwordForm"><label>Password saat ini<input id="currentPassword" type="password" autocomplete="current-password" required></label><label>Password baru<input id="newPassword" type="password" minlength="12" autocomplete="new-password" required></label><button>Simpan password</button></form><p class="hint">Minimal 12 karakter. Sesi dashboard lain akan dikeluarkan.</p></section>
+  </div>
+</section>
+</main>
+<footer><span>PLN Mobile · Engine Go 8.1.1</span><span>Riwayat dan sesi tersimpan terenkripsi di perangkat ini.</span></footer>
+</div>
+</div>
+<dialog id="orderDialog" aria-labelledby="dialogTitle"><div class="dialog-head"><h2 id="dialogTitle">Konfirmasi pembelian</h2><button class="icon ghost" id="closeDialog" aria-label="Tutup"><span class="ms">close</span></button></div><div id="dialogContent"></div><div id="dialogActions" class="row"></div></dialog>
+<dialog id="plnDetailDialog" aria-labelledby="plnDetailTitle"><div class="dialog-head"><h2 id="plnDetailTitle">Transaksi PLN</h2><button class="icon ghost" id="closePLNDetail" aria-label="Tutup"><span class="ms">close</span></button></div><div id="plnDetailBody"></div><div class="row"><button type="button" class="secondary small" id="downloadInvoice"><span class="ms sm">picture_as_pdf</span> Unduh faktur PDF</button><button type="button" class="ghost small" id="copyPLNJSON"><span class="ms sm">content_copy</span> Salin JSON</button></div></dialog>
+<dialog id="confirmDialog" class="confirm-dialog" aria-labelledby="confirmTitle"><div class="dialog-head"><h2 id="confirmTitle">Konfirmasi</h2><button class="icon ghost" id="closeConfirm" aria-label="Tutup"><span class="ms">close</span></button></div><p id="confirmMessage" class="confirm-message"></p><div class="row"><button type="button" class="ghost" id="confirmCancel">Batal</button><button type="button" class="danger" id="confirmOk">Lanjutkan</button></div></dialog>
+<dialog id="accountLoginDialog" aria-labelledby="accountLoginTitle">
+  <div class="dialog-head"><h2 id="accountLoginTitle">Sambungkan akun PLN</h2><button class="icon ghost" id="closeAccountLogin" aria-label="Tutup"><span class="ms">close</span></button></div>
+  <p class="muted">Gunakan PIN PLN atau kode OTP WhatsApp yang kamu terima.</p>
+  <form id="plnLogin">
+    <label>Nomor HP akun<input id="phone" inputmode="numeric" pattern="[0-9]{10,15}" autocomplete="tel" placeholder="08xxxxxxxxxx" required></label>
+    <label>Metode login</label>
+    <div class="segmented-control" id="loginModeTabs" role="tablist" aria-label="Pilih metode login">
+      <button type="button" data-login-mode="pin" class="active">PIN PLN</button>
+      <button type="button" data-login-mode="otp">Kode OTP</button>
+    </div>
+    <input type="hidden" id="loginMode" value="pin">
+    <label id="secretLabel">PIN PLN<input id="plnSecret" type="password" inputmode="numeric" autocomplete="one-time-code" placeholder="Masukkan 6 digit PIN PLN" required minlength="4" maxlength="12"></label>
+    <div class="row">
+      <button type="button" class="secondary" id="requestOTP">Kirim OTP WhatsApp</button>
+      <button>Sambungkan</button>
+    </div>
+  </form>
+  <p class="hint">PIN login PLN dan OTP tidak disimpan. Token sesi tersimpan terenkripsi di Windows.</p>
+</dialog>
+<div id="toast" class="toast" hidden role="status" aria-live="polite"></div>
+<script defer src="/pln-data.js"></script></body></html>

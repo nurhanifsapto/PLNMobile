@@ -1,0 +1,1240 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>GerbangData PLN</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+:root {
+  --bg0: #07101c;
+  --bg1: #0b1830;
+  --ink: #eef4ff;
+  --muted: #93a4c3;
+  --line: rgba(255,255,255,.12);
+  --glass: rgba(255,255,255,.08);
+  --glass2: rgba(255,255,255,.14);
+  --ok: #34d399;
+  --warn: #fbbf24;
+  --bad: #fb7185;
+  --accent: #7dd3fc;
+  --accent2: #a78bfa;
+  --radius: 22px;
+  --shadow: 0 20px 60px rgba(0,0,0,.45);
+  --font: "Instrument Sans", ui-sans-serif, system-ui, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, monospace;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body {
+  margin: 0;
+  font-family: var(--font);
+  color: var(--ink);
+  background:
+    radial-gradient(900px 500px at 12% -10%, rgba(125,211,252,.28), transparent 55%),
+    radial-gradient(800px 480px at 88% 0%, rgba(167,139,250,.22), transparent 50%),
+    radial-gradient(700px 500px at 50% 110%, rgba(52,211,153,.12), transparent 45%),
+    linear-gradient(180deg, var(--bg1), var(--bg0));
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+body::before {
+  content: "";
+  position: fixed; inset: 0; pointer-events: none; z-index: 0;
+  background-image:
+    linear-gradient(rgba(255,255,255,.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,.03) 1px, transparent 1px);
+  background-size: 48px 48px;
+  mask-image: radial-gradient(circle at 50% 30%, #000 20%, transparent 75%);
+  opacity: .35;
+}
+#app { position: relative; z-index: 1; min-height: 100vh; }
+
+.glass {
+  background: linear-gradient(145deg, rgba(255,255,255,.14), rgba(255,255,255,.05));
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow), inset 0 1px 0 rgba(255,255,255,.22);
+  backdrop-filter: blur(22px) saturate(140%);
+  -webkit-backdrop-filter: blur(22px) saturate(140%);
+  border-radius: var(--radius);
+}
+.glass-soft {
+  background: rgba(255,255,255,.06);
+  border: 1px solid rgba(255,255,255,.1);
+  border-radius: 16px;
+}
+
+/* LOGIN */
+.login-wrap {
+  min-height: 100vh; display: grid; place-items: center; padding: 1.5rem;
+}
+.login-card {
+  width: min(420px, 100%);
+  padding: 1.6rem 1.5rem 1.4rem;
+  position: relative;
+  overflow: hidden;
+}
+.login-card::after {
+  content: "";
+  position: absolute; width: 180px; height: 180px; right: -40px; top: -50px;
+  background: radial-gradient(circle, rgba(125,211,252,.45), transparent 70%);
+  filter: blur(10px); pointer-events: none;
+}
+.brand-mark {
+  display: inline-flex; align-items: center; gap: .6rem;
+  font-weight: 700; letter-spacing: -.02em; margin-bottom: 1.1rem;
+}
+.brand-mark .orb {
+  width: 28px; height: 28px; border-radius: 10px;
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  box-shadow: 0 8px 24px rgba(125,211,252,.35);
+}
+.login-card h1 { margin: 0 0 .35rem; font-size: 1.55rem; letter-spacing: -.03em; }
+.login-card p.sub { margin: 0 0 1.2rem; color: var(--muted); font-size: .92rem; line-height: 1.45; }
+label { display: block; font-size: .78rem; color: var(--muted); margin: 0 0 .35rem; }
+input, select, textarea {
+  width: 100%;
+  border-radius: 14px;
+  border: 1px solid rgba(255,255,255,.14);
+  background: rgba(7,16,28,.45);
+  color: var(--ink);
+  padding: .72rem .9rem;
+  font: inherit;
+  outline: none;
+}
+input:focus, select:focus, textarea:focus {
+  border-color: rgba(125,211,252,.7);
+  box-shadow: 0 0 0 4px rgba(125,211,252,.15);
+}
+.btn {
+  appearance: none; border: 0; cursor: pointer;
+  border-radius: 14px; padding: .72rem 1rem;
+  font: inherit; font-weight: 600;
+  color: #041018;
+  background: linear-gradient(135deg, #9ae6ff, #c4b5fd);
+  box-shadow: 0 10px 30px rgba(125,211,252,.25);
+  transition: transform .12s ease, filter .12s ease;
+}
+.btn:hover { filter: brightness(1.05); }
+.btn:active { transform: translateY(1px) scale(.99); }
+.btn:disabled { opacity: .48; cursor: not-allowed; filter: none; box-shadow: none; }
+.btn.block { width: 100%; }
+.btn.ghost {
+  background: rgba(255,255,255,.08);
+  color: var(--ink);
+  border: 1px solid rgba(255,255,255,.12);
+  box-shadow: none;
+}
+.btn.danger {
+  background: linear-gradient(135deg, #fda4af, #fb7185);
+  color: #3f0b14;
+}
+.err { color: var(--bad); font-size: .85rem; margin-top: .7rem; min-height: 1.2em; }
+.hint { color: var(--muted); font-size: .78rem; margin-top: .8rem; }
+
+/* SHELL */
+.shell { display: grid; grid-template-columns: 210px 1fr; min-height: 100vh; }
+@media (max-width: 900px) {
+  .shell { grid-template-columns: 1fr; }
+  .sidebar {
+    position: sticky; top: 0; z-index: 5;
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: .25rem; padding: .5rem; border-right: 0;
+    border-bottom: 1px solid rgba(255,255,255,.12);
+    background: rgba(8,14,26,.94);
+  }
+  .sidebar .brand-mark, .sidebar > div[style*="margin-top"] { display: none !important; }
+  .sidebar .nav-btn { justify-content: center; padding: .5rem .3rem; margin: 0; gap: .3rem; font-size: .76rem; }
+  .sidebar .nav-btn .ico { width: 20px; height: 20px; font-size: .7rem; background: transparent; }
+}
+.sidebar {
+  padding: .7rem; border-right: 1px solid rgba(255,255,255,.08);
+  background: rgba(8,14,26,.35);
+  backdrop-filter: blur(16px);
+}
+.nav-btn {
+  display: flex; align-items: center; gap: .7rem;
+  width: 100%; text-align: left;
+  padding: .55rem .7rem; margin: .12rem 0;
+  border-radius: 14px; border: 1px solid transparent;
+  background: transparent; color: var(--muted);
+  font: inherit; cursor: pointer;
+}
+.nav-btn.active, .nav-btn:hover {
+  color: var(--ink);
+  background: rgba(255,255,255,.08);
+  border-color: rgba(255,255,255,.1);
+}
+.nav-btn .ico {
+  width: 28px; height: 28px; border-radius: 9px;
+  display: grid; place-items: center;
+  background: rgba(255,255,255,.08); font-size: .85rem;
+}
+.main { padding: 1.1rem 1.2rem 2rem; }
+.topbar {
+  display: flex; justify-content: space-between; align-items: center;
+  gap: 1rem; margin-bottom: 1rem; flex-wrap: wrap;
+}
+.topbar h2 { margin: 0; font-size: 1.25rem; letter-spacing: -.02em; }
+.pill {
+  display: inline-flex; align-items: center; gap: .45rem;
+  padding: .35rem .7rem; border-radius: 999px;
+  background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.1);
+  color: var(--muted); font-size: .8rem;
+}
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+.dot.ok { background: var(--ok); box-shadow: 0 0 10px var(--ok); }
+.dot.bad { background: var(--bad); box-shadow: 0 0 10px var(--bad); }
+
+.grid { display: grid; gap: 1rem; }
+.grid.stats { grid-template-columns: repeat(3, 1fr); }
+@media (max-width: 900px) { .grid.stats { grid-template-columns: 1fr; } }
+.card { padding: 1rem 1.05rem; }
+.card h3 {
+  margin: 0 0 .75rem; font-size: .78rem; letter-spacing: .08em;
+  text-transform: uppercase; color: var(--muted); font-weight: 600;
+}
+.metric { font-size: 1.8rem; font-weight: 700; letter-spacing: -.04em; }
+.metric small { font-size: .9rem; color: var(--muted); font-weight: 500; }
+.row { display: grid; grid-template-columns: 1fr 1fr; gap: .7rem; }
+@media (max-width: 700px) { .row { grid-template-columns: 1fr; } }
+.row3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: .7rem; }
+@media (max-width: 900px) { .row3 { grid-template-columns: 1fr; } }
+.actions { display: flex; flex-wrap: wrap; gap: .55rem; margin-top: .9rem; }
+.mono { font-family: var(--mono); font-size: .82rem; }
+.table {
+  width: 100%; border-collapse: collapse; font-size: .86rem;
+}
+.table th, .table td {
+  text-align: left; padding: .55rem .4rem;
+  border-bottom: 1px solid rgba(255,255,255,.08);
+  vertical-align: top;
+}
+.table th { color: var(--muted); font-weight: 500; font-size: .75rem; text-transform: uppercase; letter-spacing: .05em; }
+.badge {
+  display: inline-flex; padding: .15rem .5rem; border-radius: 999px;
+  font-size: .72rem; font-weight: 600;
+  background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.1);
+}
+.badge.ok { color: #bbf7d0; background: rgba(52,211,153,.12); border-color: rgba(52,211,153,.25); }
+.badge.warn { color: #fde68a; background: rgba(251,191,36,.12); border-color: rgba(251,191,36,.25); }
+.badge.bad { color: #fecdd3; background: rgba(251,113,133,.12); border-color: rgba(251,113,133,.25); }
+.pre {
+  white-space: pre-wrap; word-break: break-word;
+  background: rgba(0,0,0,.28); border: 1px solid rgba(255,255,255,.08);
+  border-radius: 14px; padding: .8rem; max-height: 360px; overflow: auto;
+  font-family: var(--mono); font-size: .78rem; line-height: 1.45;
+}
+.hidden { display: none !important; }
+.copyable { cursor: pointer; }
+.toast {
+  position: fixed; right: 1rem; bottom: 1rem; z-index: 50;
+  padding: .7rem 1rem; border-radius: 14px;
+  background: rgba(15,23,42,.92); border: 1px solid rgba(255,255,255,.14);
+  box-shadow: var(--shadow); color: var(--ink); font-size: .88rem;
+  opacity: 0; transform: translateY(8px); transition: .18s ease; pointer-events: none;
+}
+.toast.show { opacity: 1; transform: none; }
+.order-dialog {
+  width: min(460px, calc(100vw - 24px)); max-height: calc(100dvh - 24px);
+  padding: 0; border: 1px solid rgba(255,255,255,.2); border-radius: 20px;
+  color: var(--ink); background: linear-gradient(145deg, #17283d, #0d1829);
+  box-shadow: 0 28px 80px rgba(0,0,0,.65); overflow: auto;
+}
+.order-dialog::backdrop { background: rgba(2,8,18,.72); backdrop-filter: blur(7px); }
+.order-modal { padding: 1.25rem; }
+.order-modal h2 { margin: 0 0 .35rem; font-size: 1.2rem; }
+.order-modal p { margin: 0 0 1rem; color: var(--muted); font-size: .88rem; line-height: 1.45; }
+.order-summary { display: grid; gap: 0; margin-bottom: 1rem; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+.order-summary div { display: flex; justify-content: space-between; gap: 1rem; padding: .58rem .7rem; background: rgba(255,255,255,.04); }
+.order-summary div + div { border-top: 1px solid var(--line); }
+.order-summary span { color: var(--muted); font-size: .8rem; }
+.order-summary strong { text-align: right; overflow-wrap: anywhere; font-size: .85rem; }
+.order-modal-actions { display: flex; gap: .6rem; justify-content: flex-end; }
+@media (max-width: 480px) { .order-modal { padding: 1rem; } .order-modal-actions .btn { flex: 1; } }
+
+.switch {
+  position: relative; display: inline-flex; align-items: center; gap: .65rem;
+  cursor: pointer; user-select: none;
+}
+.switch input { position: absolute; opacity: 0; width: 0; height: 0; }
+.switch .track {
+  width: 52px; height: 30px; border-radius: 999px;
+  background: rgba(255,255,255,.14);
+  border: 1px solid rgba(255,255,255,.16);
+  position: relative; transition: background .18s ease, border-color .18s ease;
+  box-shadow: inset 0 1px 2px rgba(0,0,0,.25);
+  flex: 0 0 auto;
+}
+.switch .track::after {
+  content: ""; position: absolute; top: 2px; left: 2px;
+  width: 24px; height: 24px; border-radius: 50%;
+  background: #eef4ff;
+  box-shadow: 0 4px 12px rgba(0,0,0,.35);
+  transition: transform .18s ease;
+}
+.switch input:checked + .track {
+  background: linear-gradient(135deg, #67e8f9, #a78bfa);
+  border-color: transparent;
+}
+.switch input:checked + .track::after { transform: translateX(22px); }
+.switch .state {
+  min-width: 2.4rem; font-size: .82rem; font-weight: 700;
+  letter-spacing: .04em; color: var(--muted);
+}
+.switch input:checked ~ .state { color: #a5f3fc; }
+.trx-intro { color: var(--muted); line-height: 1.5; margin: -.2rem 0 1rem; max-width: 680px; }
+.trx-steps { display: flex; gap: .5rem; margin-bottom: 1rem; flex-wrap: wrap; }
+.trx-step { padding: .45rem .7rem; border: 1px solid var(--line); border-radius: 999px; color: var(--muted); font-size: .8rem; }
+.trx-step.active { color: #a5f3fc; border-color: rgba(125,211,252,.5); background: rgba(125,211,252,.1); }
+.trx-result { margin-top: 1rem; border-left: 4px solid var(--accent); }
+.trx-result.ok { border-left-color: var(--ok); }
+.trx-result.bad { border-left-color: var(--bad); }
+.trx-result h3 { margin-bottom: .35rem; }
+.trx-result p { margin: .25rem 0 .8rem; color: var(--muted); }
+.token-card { margin: .8rem 0; padding: .8rem; border: 1px solid rgba(52,211,153,.35); border-radius: 14px; background: rgba(52,211,153,.1); }
+.token-card span { display: block; color: #bbf7d0; font-size: .78rem; margin-bottom: .3rem; }
+.token-card strong { display: block; font-family: var(--mono); font-size: clamp(1.05rem, 3vw, 1.4rem); letter-spacing: .08em; overflow-wrap: anywhere; }
+.token-card .btn { margin-top: .7rem; }
+.history-list { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: .6rem; }
+.history-item { padding: .75rem; border: 1px solid var(--line); border-radius: 14px; background: rgba(255,255,255,.04); min-width: 0; }
+.history-item-head { display: flex; justify-content: space-between; align-items: center; gap: .5rem; margin-bottom: .45rem; }
+.history-item strong { display: block; overflow-wrap: anywhere; }
+.history-item small { display: block; color: var(--muted); margin-top: .2rem; }
+.history-detail { margin-top: .7rem; border-top: 1px solid var(--line); padding-top: .8rem; }
+@media (max-width: 700px) { .history-list { grid-template-columns: 1fr; } }
+.trx-facts { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: .6rem; }
+.trx-fact { padding: .65rem .75rem; background: rgba(0,0,0,.16); border-radius: 12px; min-width: 0; }
+.trx-fact span { display: block; color: var(--muted); font-size: .74rem; margin-bottom: .2rem; }
+.trx-fact strong { overflow-wrap: anywhere; font-size: .9rem; }
+.trx-detail { margin-top: .8rem; border-top: 1px solid var(--line); padding-top: .7rem; }
+.trx-detail summary { cursor: pointer; color: var(--accent); font-weight: 600; }
+.trx-detail .trx-facts { margin-top: .65rem; max-height: 340px; overflow: auto; }
+@media (max-width: 600px) { .trx-facts { grid-template-columns: 1fr; } .main { padding: .9rem; } }
+.row.single { grid-template-columns: 1fr !important; }
+@media (max-width: 900px) {
+  .shell { display: block; }
+  .sidebar {
+    display: flex; align-items: center; gap: .2rem;
+    padding: .35rem .5rem; overflow-x: auto; white-space: nowrap;
+    scrollbar-width: none; -ms-overflow-style: none;
+  }
+  .sidebar::-webkit-scrollbar { display: none; }
+  .sidebar .nav-btn {
+    flex: 0 0 auto; width: auto; min-height: 42px;
+    padding: .4rem .6rem; font-size: .82rem;
+  }
+  .main { padding: .75rem .7rem 1.5rem; }
+  .topbar { margin-bottom: .6rem; }
+  .topbar h2 { font-size: 1.15rem; }
+  .card { padding: .72rem .78rem; }
+  .grid { gap: .55rem; }
+  .grid.stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .grid.stats > :last-child { grid-column: 1 / -1; }
+  .metric { font-size: 1.45rem; }
+  .trx-intro { margin: -.1rem 0 .55rem; font-size: .86rem; line-height: 1.4; }
+  .trx-steps { gap: .3rem; margin-bottom: .6rem; }
+  .trx-step { padding: .3rem .5rem; font-size: .72rem; }
+  .trx-form .row { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; }
+  .trx-form .row + .row { margin-top: .5rem !important; }
+  .trx-form label { margin-bottom: .22rem; }
+  .trx-form .hint { margin-top: .45rem; }
+  .trx-form input, .trx-form select { padding: .55rem .6rem; border-radius: 10px; min-height: 40px; }
+  .trx-form .actions { margin-top: .65rem; }
+  .btn { padding: .55rem .7rem; border-radius: 10px; }
+}
+@media (max-width: 380px) {
+  .sidebar .nav-btn { font-size: .76rem; padding: .35rem .5rem; }
+  .sidebar .nav-btn .ico { display: none; }
+  .trx-form .row { grid-template-columns: 1fr; }
+  .grid.stats { grid-template-columns: 1fr; }
+  .grid.stats > :last-child { grid-column: auto; }
+}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="toast" class="toast"></div>
+<script>
+const $ = (s, el=document) => el.querySelector(s);
+const state = {
+  authed: false,
+  view: 'dashboard',
+  settings: null,
+  balance: null,
+  webhooks: [],
+  trxRecent: [],
+  lastTrx: null,
+  accounts: [],
+  apiKeyConfigured: false,
+  needsAccount: false,
+  username: localStorage.getItem('gd_username') || '',
+};
+
+async function api(path, opts={}) {
+  const res = await fetch(path, {
+    credentials: 'same-origin',
+    headers: { 'Content-Type': 'application/json', ...(opts.headers||{}) },
+    ...opts,
+  });
+  const text = await res.text();
+  let data;
+  try { data = JSON.parse(text); } catch { data = { raw: text }; }
+  if (!res.ok) {
+    const err = new Error(data.error || res.statusText);
+    err.status = res.status; err.data = data;
+    throw err;
+  }
+  return data;
+}
+
+function toast(msg) {
+  const t = $('#toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+function badgeStatus(s) {
+  const v = String(s||'').toLowerCase();
+  if (v.includes('sukses') || v.includes('lunas') || v === 'ok' || v === '1') return 'ok';
+  if (v.includes('gagal') || v.includes('fail')) return 'bad';
+  if (v.includes('tunggu') || v.includes('manual') || v.includes('pending')) return 'warn';
+  return '';
+}
+
+function fmtTime(ts) {
+  if (!ts) return '-';
+  const d = new Date((ts < 1e12 ? ts*1000 : ts));
+  return d.toLocaleString('id-ID');
+}
+
+function money(n) {
+  if (n == null || n === '') return '—';
+  return Number(n).toLocaleString('id-ID');
+}
+
+async function refreshMe() {
+  try {
+    const me = await api('/api/me');
+    state.authed = !!me.authenticated;
+    state.accounts = me.accounts || [];
+    state.apiKeyConfigured = !!me.apiKey_configured;
+    state.needsAccount = !!me.needs_account && !state.username;
+    if (me.username_default && !state.username) state.username = me.username_default;
+  } catch {
+    state.authed = false;
+  }
+}
+
+async function loadSettings() {
+  state.settings = await api('/api/settings');
+  if (!state.username && state.settings.default_username) {
+    state.username = state.settings.default_username;
+  }
+}
+
+async function loadDashboard() {
+  const jobs = [];
+  jobs.push(api('/api/webhooks?limit=8').then(r => state.webhooks = r.items||[]).catch(()=>{}));
+  jobs.push(api('/api/trx/recent').then(r => state.trxRecent = r.items||[]).catch(()=>{}));
+  if (state.username) {
+    const q = new URLSearchParams({ username: state.username });
+    jobs.push(fetch('/balance?'+q, { credentials:'same-origin' })
+      .then(r => r.json()).then(j => state.balance = j).catch(e => state.balance = { error: String(e) }));
+  }
+  await Promise.all(jobs);
+}
+
+
+function renderAccountPicker() {
+  const items = state.accounts || [];
+  $('#app').innerHTML = `
+  <div class="login-wrap">
+    <div class="login-card glass">
+      <div class="brand-mark"><span class="orb"></span> GerbangData PLN</div>
+      <h1>Pilih akun PLN</h1>
+      <p class="sub">apiKey sudah diambil dari PLNMobile. Pilih nomor yang mau dipakai untuk transaksi & saldo.</p>
+      <label>Akun</label>
+      <select id="accPick">
+        ${items.map(a => {
+          const v = a.value || a.username || a;
+          const l = a.label || v;
+          const sel = (v === state.username) ? 'selected' : '';
+          return `<option value="${v}" ${sel}>${l}</option>`;
+        }).join('') || '<option value="">(tidak ada akun)</option>'}
+      </select>
+      <div class="actions"><button class="btn block" id="btnAcc">Lanjut</button></div>
+      <div class="err" id="accErr"></div>
+      <div class="hint">${state.apiKeyConfigured ? 'apiKey terhubung dari config lokal' : 'apiKey belum ketemu di PLNMobile_config.json'}</div>
+    </div>
+  </div>`;
+  $('#btnAcc').onclick = async () => {
+    const u = $('#accPick').value;
+    if (!u) { $('#accErr').textContent = 'Pilih akun dulu'; return; }
+    state.username = u;
+    localStorage.setItem('gd_username', u);
+    try {
+      await api('/api/settings', { method:'POST', body: JSON.stringify({ default_username: u }) });
+      sessionStorage.setItem('gd_account_picked', u);
+      state.needsAccount = false;
+      state.view = 'dashboard';
+      await render();
+    } catch (e) {
+      $('#accErr').textContent = e.data?.error || 'Gagal simpan akun';
+    }
+  };
+}
+
+function renderLogin() {
+  $('#app').innerHTML = `
+  <div class="login-wrap">
+    <form class="login-card glass" id="loginForm">
+      <div class="brand-mark"><span class="orb"></span> GerbangData PLN</div>
+      <h1>Masuk ke console</h1>
+      <p class="sub">Liquid glass desk untuk hit Pengendali API lokal — login dulu sebelum transaksi & webhook.</p>
+      <label for="pw">Password</label>
+      <input id="pw" type="password" autocomplete="current-password" placeholder="Password" required />
+      <div class="actions"><button class="btn block" type="submit">Masuk</button></div>
+      <div class="err" id="loginErr"></div>
+    </form>
+  </div>`;
+  $('#loginForm').onsubmit = async (e) => {
+    e.preventDefault();
+    $('#loginErr').textContent = '';
+    try {
+      await api('/api/login', { method:'POST', body: JSON.stringify({ password: $('#pw').value }) });
+      state.authed = true;
+      sessionStorage.removeItem('gd_account_picked');
+      state.needsAccount = true;
+      await bootApp();
+    } catch (err) {
+      $('#loginErr').textContent = err.data?.error || 'Gagal login';
+    }
+  };
+}
+
+function shell(content) {
+  const nav = [
+    ['dashboard','⌂','Dashboard'],
+    ['trx','⚡','Transaksi'],
+    ['webhooks','⌁','Webhooks'],
+    ['settings','⚙','Settings'],
+  ];
+  return `
+  <div class="shell">
+    <aside class="sidebar">
+      <div class="brand-mark" style="margin:.2rem .2rem 1rem"><span class="orb"></span> GerbangData</div>
+      ${nav.map(([id,ico,label]) => `
+        <button class="nav-btn ${state.view===id?'active':''}" data-view="${id}">
+          <span class="ico">${ico}</span>${label}
+        </button>`).join('')}
+      <div style="margin-top:1.2rem"></div>
+      <a class="nav-btn" href="/docs" style="text-decoration:none"><span class="ico">?</span>Docs</a>
+      <button class="nav-btn" id="logoutBtn"><span class="ico">⎋</span>Keluar</button>
+    </aside>
+    <main class="main">${content}</main>
+  </div>`;
+}
+
+function renderDashboard() {
+  const bal = state.balance?.data?.balance ?? state.balance?.balance;
+  const ok = state.settings?.upstream;
+  const orders = state.trxRecent || [];
+  const content = `
+  <div class="topbar">
+    <h2>Dashboard</h2>
+    <span class="pill"><span class="dot ok"></span> ${location.origin}</span>
+  </div>
+  <div class="grid stats">
+    <div class="card glass">
+      <h3>Saldo akun</h3>
+      <div class="metric">${bal != null ? money(bal) : '—'} <small>IDR</small></div>
+      <div class="hint">${state.username || 'akun belum dipilih'} · apiKey otomatis</div>
+    </div>
+    <div class="card glass">
+      <h3>Webhook masuk</h3>
+      <div class="metric">${state.webhooks.length} <small>terbaru</small></div>
+      <div class="hint">Event Pengendali → /webhook/pengendali</div>
+    </div>
+    <div class="card glass">
+      <h3>Upstream</h3>
+      <div class="metric" style="font-size:1.05rem">${ok || '—'}</div>
+      <div class="hint">PLNMobile local API</div>
+    </div>
+  </div>
+  <div class="card glass" style="margin-top:1rem">
+    <h3>Riwayat transaksi terbaru</h3>
+    <div class="history-list">
+      ${orders.slice(0, 10).map((item, index) => `
+        <div class="history-item">
+          <div class="history-item-head"><span class="mono">${fmtTime(item.created_at)}</span><span class="badge ${badgeStatus(item.status)}">${escapeHtml(item.status || '-')}</span></div>
+          <strong>${item.endpoint === '/token' ? 'Token PLN' : 'Tukar poin'}${item.amount ? ' · Rp ' + money(item.amount) : ''}</strong>
+          <small>${escapeHtml(item.meter_no || item.customer || item.username || '-')} · ID ${escapeHtml(item.idtrx || '-')}</small>
+          <button class="btn ghost" type="button" data-history="${index}" style="margin-top:.55rem;padding:.4rem .65rem">Lihat detail</button>
+        </div>`).join('') || '<p class="hint">Belum ada order. Hasil cek meter tidak dihitung sebagai transaksi.</p>'}
+    </div>
+    <div class="history-detail hidden" id="historyDetail"></div>
+  </div>
+  <div class="card glass" style="margin-top:1rem">
+    <h3>Webhook terbaru</h3>
+    <div style="overflow:auto">
+      <table class="table">
+        <thead><tr><th>Waktu</th><th>Event</th><th>idtrx</th><th>Status</th><th>Tujuan</th></tr></thead>
+        <tbody>
+          ${(state.webhooks||[]).map(w => `
+            <tr>
+              <td class="mono">${fmtTime(w.received_at)}</td>
+              <td>${w.event||'-'}</td>
+              <td class="mono">${w.idtrx||'-'}</td>
+              <td><span class="badge ${badgeStatus(w.status||w.event)}">${w.status||w.event||'-'}</span></td>
+              <td class="mono">${w.tujuan||'-'}</td>
+            </tr>`).join('') || '<tr><td colspan="5" class="hint">Belum ada event. Wire webhook Pengendali ke URL di Settings.</td></tr>'}
+        </tbody>
+      </table>
+    </div>
+  </div>`;
+  $('#app').innerHTML = shell(content);
+  bindShell();
+  document.querySelectorAll('[data-history]').forEach(button => {
+    button.onclick = () => {
+      const item = orders[Number(button.dataset.history)];
+      if (!item) return;
+      const detail = $('#historyDetail');
+      const row = (label, value) => value == null || value === '' ? ''
+        : `<div class="trx-fact"><span>${escapeHtml(label)}</span><strong>${escapeHtml(String(value))}</strong></div>`;
+      detail.classList.remove('hidden');
+      detail.innerHTML = `<h3>Detail order ${escapeHtml(item.idtrx || '')}</h3>`
+        + (item.token ? `<div class="token-card"><span>Token listrik</span><strong>${escapeHtml(item.token)}</strong><button class="btn ghost" type="button" id="copyHistoryToken">Salin token</button></div>` : '')
+        + `<div class="trx-facts">${row('Status', item.status)}${row('Waktu', fmtTime(item.created_at))}
+          ${row('Akun PLN', item.username)}${row('Nomor meter', item.meter_no)}${row('Nama pelanggan', item.customer)}
+          ${row('Nominal', item.amount ? 'Rp ' + money(item.amount) : null)}${row('Energi', item.kwh ? item.kwh + ' kWh' : null)}
+          ${row('Metode bayar', item.payment_gateway)}${row('Total bayar', item.total ? 'Rp ' + money(item.total) : null)}
+          ${row('Saldo akhir', item.balance != null ? 'Rp ' + money(item.balance) : null)}</div>`;
+      if (item.token) $('#copyHistoryToken').onclick = async () => {
+        try { await navigator.clipboard.writeText(item.token.replace(/\s+/g, '')); toast('Token disalin'); }
+        catch { toast('Gagal menyalin token'); }
+      };
+      detail.scrollIntoView({behavior:'smooth', block:'nearest'});
+    };
+  });
+}
+
+function renderTrx() {
+  const content = `
+  <div class="topbar">
+    <h2>Transaksi</h2>
+    <span class="pill">Akun: ${escapeHtml(state.username || 'belum dipilih')}</span>
+  </div>
+  <p class="trx-intro">Isi data transaksi, cek hasilnya, lalu konfirmasi pembelian. Hasil cek meter bukan bukti token sudah terbeli.</p>
+  <div class="trx-steps"><span class="trx-step active" id="stepFill">1. Isi data</span><span class="trx-step" id="stepCheck">2. Cek</span><span class="trx-step" id="stepPay">3. Konfirmasi</span></div>
+  <div class="card glass trx-form">
+    <h3>Detail permintaan</h3>
+    <div class="row">
+      <div>
+        <label for="endpoint">Layanan</label>
+        <select id="endpoint">
+          <option value="/token">Beli token PLN</option>
+          <option value="/tukarPoin">Tukar poin</option>
+          <option value="/balance">Cek saldo</option>
+          <option value="/denomList">Daftar nominal</option>
+        </select>
+      </div>
+      <div>
+        <label for="trxUser">Akun PLN</label>
+        <select id="trxUser">
+          ${(state.accounts||[]).map(a => {
+            const v = a.value || a.username || a;
+            const l = a.label || v;
+            return `<option value="${escapeHtml(v)}" ${v===state.username?'selected':''}>${escapeHtml(l)}</option>`;
+          }).join('') || `<option value="${escapeHtml(state.username||'')}">${escapeHtml(state.username||'(kosong)')}</option>`}
+        </select>
+        <div class="hint">apiKey otomatis dari PLNMobile</div>
+      </div>
+    </div>
+    <div class="row" id="paymentRow" style="margin-top:.7rem">
+      <div>
+        <label for="idtrx">ID transaksi</label>
+        <input id="idtrx" class="mono" readonly />
+      </div>
+      <div id="payMethodWrap">
+        <label for="payMethod">Metode bayar</label>
+        <select id="payMethod">
+          <option>ALLOWALLET</option><option>MOTIONPAY</option><option>BILPAY</option>
+          <option>CIMB</option><option>CIMB_TF</option><option>NAGARI</option>
+          <option>BNC</option><option>VOUCHER</option>
+        </select>
+      </div>
+    </div>
+    <div class="row" id="destinationRow" style="margin-top:.7rem">
+      <div id="tujuanWrap">
+        <label for="tujuan">Nomor meter / ID pelanggan</label>
+        <input id="tujuan" inputmode="numeric" placeholder="Contoh: 537116256707" />
+      </div>
+      <div id="kodeWrap">
+        <label for="kode">Nominal token</label>
+        <select id="kode"></select>
+      </div>
+    </div>
+    <div class="row hidden" id="payExtras" style="margin-top:.7rem">
+      <div id="payNumberWrap">
+        <label for="payNumber">Nomor akun pembayaran</label>
+        <input id="payNumber" autocomplete="off" placeholder="payNumber" />
+      </div>
+      <div id="payPinWrap">
+        <label for="payPin">PIN pembayaran</label>
+        <input id="payPin" type="password" autocomplete="off" placeholder="payPin" />
+      </div>
+    </div>
+    <div id="voucherWrap" class="hidden" style="margin-top:.7rem">
+      <label for="voucherId">Voucher ID (opsional)</label>
+      <input id="voucherId" placeholder="Kosongkan untuk pilih otomatis" />
+    </div>
+    <div id="payOptions" class="hidden" style="margin-top:.7rem">
+      <label class="switch"><input id="maxDenom" type="checkbox" /><span class="track"></span><span>Validasi nominal (maxDenom=1)</span></label>
+      <label class="switch hidden" id="skipPayWrap" style="margin-top:.45rem"><input id="skipPay" type="checkbox" /><span class="track"></span><span>CIMB_TF: terbitkan VA tanpa bayar (skipPay=1)</span></label>
+    </div>
+    <div id="rewardWrap" class="hidden" style="margin-top:.7rem">
+      <label for="rewardId">Reward ID</label>
+      <input id="rewardId" placeholder="Masukkan reward ID" />
+    </div>
+    <div class="actions">
+      <button class="btn" id="btnCheck">Cek dulu</button>
+      <button class="btn danger" id="btnExecute">Lanjut order</button>
+      <button class="btn ghost" id="btnNewId">ID baru</button>
+    </div>
+    <div class="hint" id="trxHint">Cek meter memastikan data pelanggan valid. Pembelian dilakukan setelah konfirmasi.</div>
+  </div>
+  <div class="card glass trx-result hidden" id="trxResult" role="status" aria-live="polite">
+    <h3 id="trxTitle">Hasil</h3>
+    <p id="trxMessage"></p>
+    <div class="token-card hidden" id="tokenCard"><span>Token listrik</span><strong id="tokenValue"></strong><button class="btn ghost" id="copyToken" type="button">Salin token</button></div>
+    <div class="trx-facts" id="trxFacts"></div>
+    <details class="trx-detail" id="trxDetail"><summary id="trxDetailTitle">Rincian hasil cek</summary><div class="trx-facts" id="trxDetailFacts"></div></details>
+    <details style="margin-top:.8rem"><summary class="hint" style="cursor:pointer">Lihat respons teknis</summary><div class="pre" id="trxOut" style="margin-top:.6rem"></div></details>
+  </div>
+  <dialog class="order-dialog" id="orderDialog" aria-labelledby="orderDialogTitle" aria-describedby="orderDialogDesc">
+    <div class="order-modal">
+      <h2 id="orderDialogTitle">Konfirmasi order</h2>
+      <p id="orderDialogDesc">Periksa data berikut sebelum mengirim ke PLNMobile.</p>
+      <div class="order-summary" id="orderSummary"></div>
+      <div class="order-modal-actions">
+        <button class="btn ghost" type="button" id="orderCancel">Batal</button>
+        <button class="btn danger" type="button" id="orderConfirm">Ya, kirim order</button>
+      </div>
+    </div>
+  </dialog>`;
+  $('#app').innerHTML = shell(content);
+  bindShell();
+  const denoms = (state.settings?.kode_produk_list) || ['20000','50000','100000','200000','500000','1000000'];
+  $('#kode').innerHTML = denoms.map(d => `<option value="${escapeHtml(d)}">Rp ${money(d)}</option>`).join('');
+  let checked = false;
+  let busy = false;
+  const fieldNames = {
+    id:'ID data', meter_id:'ID pelanggan', meter_no:'Nomor meter', number:'Nomor tujuan', name:'Nama pelanggan',
+    alias_name:'Nama alias', id_number:'Nomor identitas', email:'Email', phone:'Telepon',
+    nik:'NIK', npwp:'NPWP', npwp_name:'Nama NPWP', npwp_address:'Alamat NPWP',
+    type:'Jenis meter', unitup:'Unit UP', unitupi:'Unit UPI', unitap:'Unit AP', namaup:'Nama UP',
+    energy_type:'Golongan tarif', energy:'Daya (VA)', fasa:'Fasa', is_subsidized:'Subsidi',
+    is_splu:'SPLU', meter_kwh_number:'Nomor kWh meter', peruntukan_id:'Peruntukan',
+    keperluan_kd:'Kode keperluan', rpujl:'RPUJL', address:'Alamat', kode_pos:'Kode pos',
+    nama_prov:'Provinsi', nama_kab:'Kabupaten / kota', nama_kec:'Kecamatan', nama_kel:'Kelurahan',
+    kode_prov:'Kode provinsi', kode_kab:'Kode kabupaten / kota', kode_kec:'Kode kecamatan',
+    kode_kel:'Kode kelurahan', latitude:'Lintang', longitude:'Bujur',
+    rt:'RT', rw:'RW', tahun_produksi:'Tahun produksi', source:'Sumber data',
+    have_plts:'Memiliki PLTS', have_estove:'Kompor listrik', id_kompor:'ID kompor',
+    iconnet_customer_id:'ID pelanggan ICONNET', has_iconnet:'ICONNET',
+    status:'Status pembayaran', created_at:'Waktu transaksi', va:'Nomor VA',
+    service_type:'Jenis layanan', consumer_name:'Nama pelanggan', token:'Token listrik',
+    kwh:'Energi (kWh)', amount:'Nominal', tagline:'Informasi PLN',
+    payment_gateway:'Metode pembayaran', tax:'Pajak', discount:'Diskon',
+    total:'Total bayar', saldoWallet:'Saldo dompet', saldo:'Saldo akhir'
+  };
+  function normalizeTrxResponse(r, isCheck, endpoint) {
+    if (r.result?.transaction) return r;
+    if (r.result && !r.data?.raw && !r.result.upstream?.raw) return r;
+    let raw = r.data?.raw || r.result?.upstream?.raw;
+    if (typeof raw !== 'string') raw = typeof r.data === 'string' ? r.data : JSON.stringify(r.data || {});
+    let parsed = null;
+    for (let i = 0; i < 3; i++) {
+      try { parsed = JSON.parse(raw.trim()); } catch { parsed = null; }
+      if (parsed && typeof parsed.raw === 'string') { raw = parsed.raw; parsed = null; continue; }
+      break;
+    }
+    if (!parsed) {
+      const start = raw.indexOf('{'), end = raw.lastIndexOf('}');
+      if (start >= 0 && end > start) {
+        try { parsed = JSON.parse(raw.slice(start, end + 1)); } catch {}
+      }
+    }
+    const isInfo = endpoint === '/balance' || endpoint === '/denomList';
+    const success = isInfo ? r.status >= 200 && r.status < 300
+      : parsed ? (parsed.status === true || parsed.success === true)
+      : /\b(sukses|berhasil)\b/i.test(raw) && !/\b(gagal|error)\b/i.test(raw);
+    const saldo = raw.match(/\bsaldo\s*:\s*([\d.,]+)/i);
+    const data = parsed?.data && typeof parsed.data === 'object' ? parsed.data : {};
+    const transaction = {};
+    if (!parsed && endpoint === '/token') {
+      const matches = [...raw.matchAll(/(?:^|\s)(status|created_at|va|service_type|meter_id|meter_no|consumer_name|name|token|kwh|energy|amount|tagline|payment_gateway|tax|discount|total|saldoWallet|saldo)\s*:/gi)];
+      matches.forEach((match, index) => {
+        transaction[match[1]] = raw.slice(match.index + match[0].length,
+          index + 1 < matches.length ? matches[index + 1].index : raw.length).trim();
+      });
+    }
+    const hasTransaction = Object.keys(transaction).length > 0;
+    const status = String(transaction.status || '').toLowerCase();
+    const finalSuccess = status ? ['lunas','sukses','berhasil','paid'].includes(status) : success;
+    const power = String(transaction.energy || '').match(/(\d+)\s*VA\b/i);
+    r.result = {
+      kind: isInfo ? 'information' : parsed?.check === true || isCheck || /^\s*CEK\b/i.test(raw) ? 'inquiry' : 'transaction',
+      success:finalSuccess,
+      message: transaction.token && finalSuccess ? 'Pembayaran lunas. Token listrik tersedia.'
+        : status ? 'Status transaksi: ' + transaction.status
+        : parsed?.message || (success ? 'Permintaan berhasil.' : raw),
+      balance: saldo ? Number(saldo[1].replace(/[.,]/g, '')) : null,
+      meter: { number:transaction.meter_no || transaction.meter_id || data.meter_no || data.meter_id || data.number,
+        customer:transaction.consumer_name || transaction.name || data.name,
+        power:power ? Number(power[1]) : data.energy, type:transaction.service_type || data.type,
+        address:data.address }, upstream:parsed, transaction:hasTransaction ? transaction : null
+    };
+    r.ok = !!(r.status >= 200 && r.status < 300 && finalSuccess);
+    r.data = parsed || {raw};
+    delete r.url;
+    return r;
+  }
+  const gen = async () => {
+    const r = await api('/api/idtrx');
+    $('#idtrx').value = r.idtrx;
+    checked = false;
+    syncActions();
+  };
+  function syncActions() {
+    const endpoint = $('#endpoint').value;
+    const transactional = endpoint === '/token' || endpoint === '/tukarPoin';
+    const payMethod = $('#payMethod').value;
+    const payNumberNeeded = payMethod === 'CIMB' || payMethod === 'CIMB_TF';
+    const payPinNeeded = !['ALLOWALLET','NAGARI','BNC'].includes(payMethod);
+    $('#rewardWrap').classList.toggle('hidden', endpoint !== '/tukarPoin');
+    $('#paymentRow').classList.toggle('hidden', !transactional);
+    $('#payMethodWrap').classList.toggle('hidden', endpoint !== '/token');
+    $('#paymentRow').classList.toggle('single', endpoint !== '/token');
+    $('#destinationRow').classList.toggle('hidden', endpoint !== '/token' && endpoint !== '/denomList');
+    $('#kodeWrap').classList.toggle('hidden', endpoint !== '/token');
+    $('#destinationRow').classList.toggle('single', endpoint !== '/token');
+    $('#payExtras').classList.toggle('hidden', endpoint !== '/token' || (!payNumberNeeded && !payPinNeeded));
+    $('#payNumberWrap').classList.toggle('hidden', endpoint !== '/token' || (!payNumberNeeded && payMethod !== 'BILPAY'));
+    $('#payPinWrap').classList.toggle('hidden', endpoint !== '/token' || !payPinNeeded);
+    $('#payExtras').classList.toggle('single', !payNumberNeeded && payMethod !== 'BILPAY');
+    $('#voucherWrap').classList.toggle('hidden', endpoint !== '/token' || payMethod !== 'VOUCHER');
+    $('#payOptions').classList.toggle('hidden', endpoint !== '/token');
+    $('#skipPayWrap').classList.toggle('hidden', payMethod !== 'CIMB_TF');
+    $('#btnCheck').textContent = transactional ? 'Cek dulu' : 'Ambil data';
+    $('#btnExecute').classList.toggle('hidden', !transactional);
+    $('#btnCheck').disabled = busy;
+    $('#btnExecute').disabled = busy || (!checked && state.settings?.default_check !== false);
+    $('#btnNewId').disabled = busy;
+    $('#stepCheck').classList.toggle('active', checked);
+    $('#stepPay').classList.toggle('active', checked && transactional);
+    $('#trxHint').textContent = transactional
+      ? (checked ? 'Hasil cek berhasil. Pastikan nomor dan nominal benar sebelum konfirmasi.'
+        : state.settings?.default_check === false ? 'Mode cek otomatis OFF. Anda dapat mengirim langsung setelah konfirmasi.'
+        : 'Cek dulu untuk memastikan data pelanggan valid. Cek belum membeli token.')
+      : 'Permintaan ini hanya menampilkan informasi.';
+  }
+  function fact(label, value) {
+    if (value == null || value === '') return '';
+    return `<div class="trx-fact"><span>${escapeHtml(label)}</span><strong>${escapeHtml(String(value))}</strong></div>`;
+  }
+  function showResult(r) {
+    const result = r.result || {};
+    const good = !!r.ok;
+    const box = $('#trxResult');
+    box.classList.remove('hidden', 'ok', 'bad');
+    box.classList.add(good ? 'ok' : 'bad');
+    const transaction = result.transaction || {};
+    $('#trxTitle').textContent = good
+      ? result.kind === 'inquiry' ? 'Pengecekan berhasil — belum dibeli' : result.kind === 'information' ? 'Data berhasil diambil'
+        : String(transaction.status || '').toLowerCase() === 'lunas' ? 'Pembayaran lunas — token siap' : 'Permintaan transaksi diterima'
+      : 'Permintaan belum berhasil';
+    $('#trxMessage').textContent = result.message || r.error || 'Tidak ada pesan dari PLNMobile.';
+    const meter = result.meter || {};
+    const token = transaction.token || '';
+    $('#tokenCard').classList.toggle('hidden', !token);
+    $('#tokenValue').textContent = token;
+    $('#copyToken').onclick = async () => {
+      try { await navigator.clipboard.writeText(token.replace(/\s+/g, '')); toast('Token disalin'); }
+      catch { toast('Gagal menyalin token'); }
+    };
+    $('#trxFacts').innerHTML = fact('Status', transaction.status) + fact('ID transaksi', r.idtrx)
+      + fact('Nomor meter', meter.number) + fact('Nama pelanggan', meter.customer)
+      + fact('Nominal', transaction.amount ? 'Rp ' + money(transaction.amount) : null)
+      + fact('Energi', transaction.kwh ? transaction.kwh + ' kWh' : null)
+      + fact('Daya', meter.power ? meter.power + ' VA' : null)
+      + fact('Metode bayar', transaction.payment_gateway)
+      + fact('Saldo akhir', result.balance != null ? 'Rp ' + money(result.balance) : null);
+    const details = result.transaction || (result.upstream?.data && typeof result.upstream.data === 'object' ? result.upstream.data : null);
+    const detailBox = $('#trxDetail');
+    detailBox.classList.toggle('hidden', !details);
+    if (details) {
+      const entries = Object.entries(details);
+      $('#trxDetailTitle').textContent = `${result.transaction ? 'Rincian transaksi' : 'Rincian pelanggan dan meter'} (${entries.length} data)`;
+      $('#trxDetailFacts').innerHTML = entries.map(([key, value]) => {
+        const label = fieldNames[key] || key.replace(/_/g, ' ');
+        const display = value == null || value === '' ? '—' : typeof value === 'boolean' ? (value ? 'Ya' : 'Tidak')
+          : typeof value === 'object' ? JSON.stringify(value) : value;
+        return fact(label, display);
+      }).join('');
+      detailBox.open = result.kind === 'inquiry' || !!result.transaction;
+    }
+    $('#trxOut').textContent = JSON.stringify(r.data || r, null, 2);
+  }
+  function confirmOrder({endpoint, username, tujuan, payMethod, skipPay}) {
+    const dialog = $('#orderDialog');
+    const row = (label, value) => `<div><span>${escapeHtml(label)}</span><strong>${escapeHtml(String(value))}</strong></div>`;
+    $('#orderSummary').innerHTML = row('Layanan', endpoint === '/token' ? 'Beli token PLN' : 'Tukar poin')
+      + row('Akun PLN', username)
+      + (endpoint === '/token'
+        ? row('Nomor meter / ID pelanggan', tujuan)
+          + (checked && state.lastTrx?.result?.meter?.customer ? row('Nama pelanggan', state.lastTrx.result.meter.customer) : '')
+          + row('Nominal', 'Rp ' + money($('#kode').value))
+          + row('Metode bayar', payMethod)
+          + (skipPay ? row('Mode', 'Terbitkan VA tanpa pembayaran') : '')
+        : row('Reward ID', $('#rewardId').value.trim()));
+    return new Promise(resolve => {
+      let settled = false;
+      const finish = confirmed => {
+        if (settled) return;
+        settled = true;
+        dialog.close();
+        resolve(confirmed);
+      };
+      $('#orderCancel').onclick = () => finish(false);
+      $('#orderConfirm').onclick = () => finish(true);
+      dialog.oncancel = event => { event.preventDefault(); finish(false); };
+      dialog.showModal();
+      $('#orderCancel').focus();
+    });
+  }
+  const send = async (isCheck) => {
+    const endpoint = $('#endpoint').value;
+    const username = $('#trxUser').value.trim();
+    const tujuan = $('#tujuan').value.trim();
+    if (!username) { toast('Pilih akun PLN dulu'); return; }
+    if ((endpoint === '/token' || endpoint === '/denomList') && !tujuan) { toast('Isi nomor meter / ID pelanggan'); $('#tujuan').focus(); return; }
+    if (endpoint === '/tukarPoin' && !$('#rewardId').value.trim()) { toast('Isi Reward ID'); $('#rewardId').focus(); return; }
+    const payMethod = $('#payMethod').value;
+    const payNumber = $('#payNumber').value.trim();
+    const payPin = $('#payPin').value.trim();
+    if (!isCheck && endpoint === '/token') {
+      if (['CIMB','CIMB_TF'].includes(payMethod) && !payNumber) { toast('Isi nomor akun pembayaran'); $('#payNumber').focus(); return; }
+      if (!['ALLOWALLET','NAGARI','BNC','BILPAY'].includes(payMethod) && !payPin) { toast('Isi PIN pembayaran'); $('#payPin').focus(); return; }
+      if (payMethod === 'BILPAY' && payNumber && !payPin) { toast('Isi PIN BilPay untuk nomor pembayaran ini'); $('#payPin').focus(); return; }
+    }
+    if (!isCheck && !(await confirmOrder({
+      endpoint, username, tujuan, payMethod,
+      skipPay: $('#skipPay').checked && payMethod === 'CIMB_TF'
+    }))) return;
+    state.username = username;
+    localStorage.setItem('gd_username', username);
+    const params = {};
+    if (endpoint === '/token') {
+      params.kode_produk = $('#kode').value.trim();
+      params.tujuan = tujuan;
+      params.payMethod = payMethod;
+      if ($('#maxDenom').checked) params.maxDenom = '1';
+      if (!isCheck) {
+        if (payNumber) params.payNumber = payNumber;
+        if (payPin) params.payPin = payPin;
+        if (payMethod === 'VOUCHER' && $('#voucherId').value.trim()) params.voucherId = $('#voucherId').value.trim();
+        if (payMethod === 'CIMB_TF' && $('#skipPay').checked) params.skipPay = '1';
+      }
+    } else if (endpoint === '/tukarPoin') {
+      params.rewardId = $('#rewardId').value.trim();
+    } else if (endpoint === '/denomList') {
+      params.tujuan = tujuan;
+    }
+    if (isCheck && (endpoint === '/token' || endpoint === '/tukarPoin')) params.check = '1';
+    busy = true; syncActions();
+    $('#trxResult').classList.remove('hidden', 'ok', 'bad');
+    $('#trxTitle').textContent = isCheck ? 'Sedang mengecek…' : 'Sedang mengirim…';
+    $('#trxMessage').textContent = 'Tunggu respons dari PLNMobile. Jangan kirim ulang.';
+    $('#trxFacts').innerHTML = '';
+    $('#tokenCard').classList.add('hidden');
+    $('#trxDetail').classList.add('hidden');
+    $('#trxOut').textContent = '';
+    try {
+      if (!isCheck && (endpoint === '/token' || endpoint === '/tukarPoin')) {
+        const next = await api('/api/idtrx');
+        $('#idtrx').value = next.idtrx;
+      }
+      const response = await api('/api/trx/send', {
+        method:'POST',
+        body: JSON.stringify({
+          endpoint, username: state.username,
+          idtrx: $('#idtrx').value, params
+        })
+      });
+      const r = normalizeTrxResponse(response, isCheck, endpoint);
+      if (!isCheck && r.result?.kind === 'inquiry') {
+        r.result.message = 'PLNMobile masih mengembalikan hasil cek. Order belum dieksekusi. ' + r.result.message;
+      }
+      state.lastTrx = r;
+      showResult(r);
+      checked = !!(r.ok && r.result?.kind === 'inquiry');
+      if (!isCheck && r.ok && !checked) await gen();
+      toast(r.ok ? (r.result?.kind === 'inquiry' ? 'Pengecekan berhasil' : 'Permintaan transaksi dikirim') : 'PLNMobile melaporkan kegagalan');
+    } catch (e) {
+      checked = false;
+      showResult({ ok:false, error:e.data?.error || e.message, data:e.data || {error:e.message} });
+      toast('Permintaan gagal');
+    } finally {
+      busy = false; syncActions();
+    }
+  };
+  ['endpoint','trxUser','tujuan','kode','payMethod','rewardId'].forEach(id => {
+    const el = $('#' + id);
+    el.addEventListener(id === 'tujuan' || id === 'rewardId' ? 'input' : 'change', () => { checked = false; syncActions(); });
+  });
+  $('#btnNewId').onclick = gen;
+  $('#btnCheck').onclick = () => send(true);
+  $('#btnExecute').onclick = () => send(false);
+  gen();
+  syncActions();
+}
+
+function renderWebhooks() {
+  const content = `
+  <div class="topbar">
+    <h2>Webhooks</h2>
+    <button class="btn ghost" id="btnReloadWh">Refresh</button>
+  </div>
+  <div class="card glass">
+    <h3>Event dari Pengendali API</h3>
+    <div style="overflow:auto">
+      <table class="table">
+        <thead><tr><th>Waktu</th><th>Event</th><th>idtrx</th><th>User</th><th>Status</th><th>Sig</th><th></th></tr></thead>
+        <tbody id="whBody">
+          ${(state.webhooks||[]).map(w => whRow(w)).join('') || '<tr><td colspan="7" class="hint">Kosong</td></tr>'}
+        </tbody>
+      </table>
+    </div>
+    <div class="pre" id="whRaw" style="margin-top:.8rem">Pilih event untuk lihat payload mentah.</div>
+  </div>`;
+  $('#app').innerHTML = shell(content);
+  bindShell();
+  $('#btnReloadWh').onclick = async () => {
+    const r = await api('/api/webhooks?limit=80');
+    state.webhooks = r.items||[];
+    renderWebhooks();
+  };
+  document.querySelectorAll('[data-wh]').forEach(btn => {
+    btn.onclick = async () => {
+      const r = await api('/api/webhooks/' + btn.dataset.wh + '/raw');
+      $('#whRaw').textContent = JSON.stringify({
+        headers: JSON.parse(r.headers||'{}'),
+        payload: JSON.parse(r.payload||'{}'),
+        signature_ok: r.signature_ok,
+      }, null, 2);
+    };
+  });
+}
+
+function whRow(w) {
+  return `<tr>
+    <td class="mono">${fmtTime(w.received_at)}</td>
+    <td>${w.event||'-'}</td>
+    <td class="mono">${w.idtrx||'-'}</td>
+    <td class="mono">${w.username||'-'}</td>
+    <td><span class="badge ${badgeStatus(w.status||w.event)}">${w.status||'-'}</span></td>
+    <td>${w.signature_ok ? '✓' : '·'}</td>
+    <td><button class="btn ghost" data-wh="${w.id}" style="padding:.35rem .6rem">Raw</button></td>
+  </tr>`;
+}
+
+function renderSettings() {
+  const s = state.settings || {};
+  const content = `
+  <div class="topbar"><h2>Settings</h2></div>
+  <div class="card glass" style="margin-bottom:1rem">
+    <h3>Transaksi</h3>
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap">
+      <div>
+        <strong style="color:var(--ink)">Auto check (inquiry dulu)</strong><br>
+        <span class="hint" style="margin:0">ON = /token & /tukarPoin pakai check=1. OFF = langsung eksekusi.</span>
+      </div>
+      <label class="switch" title="Auto check">
+        <input id="togCheck" type="checkbox" ${s.default_check !== false ? 'checked' : ''} />
+        <span class="track"></span>
+        <span class="state" id="togState">${s.default_check !== false ? 'ON' : 'OFF'}</span>
+      </label>
+    </div>
+  </div>
+  <div class="grid" style="grid-template-columns:1fr 1fr">
+    <div class="card glass">
+      <h3>Akun PLN aktif</h3>
+      <label>Pilih akun</label>
+      <select id="setUser">
+        ${(state.accounts||s.accounts||[]).map(a => {
+          const v = a.value || a.username || a;
+          const l = a.label || v;
+          const cur = state.username||s.default_username||'';
+          return `<option value="${v}" ${v===cur?'selected':''}>${l}</option>`;
+        }).join('')}
+      </select>
+      <div class="actions"><button class="btn" id="btnSaveCred">Pakai akun ini</button></div>
+      <div class="hint">${(s.apiKey_configured||state.apiKeyConfigured) ? 'apiKey otomatis dari PLNMobile_config.json' : 'apiKey belum ketemu di config lokal'}</div>
+    </div>
+    <div class="card glass">
+      <h3>Ganti password login</h3>
+      <label>Password lama</label>
+      <input id="pwOld" type="password" />
+      <label style="margin-top:.6rem">Password baru</label>
+      <input id="pwNew" type="password" placeholder="min 6 karakter" />
+      <div class="actions"><button class="btn" id="btnPw">Update password</button></div>
+    </div>
+  </div>
+  <div class="card glass" style="margin-top:1rem">
+    <h3>Webhook Pengendali → GerbangData</h3>
+    <label>URL (tempel di PLNMobile webhookUrl)</label>
+    <input class="mono copyable" id="whUrl" readonly value="${s.webhook_url_public|| (location.origin + '/webhook/pengendali')}" />
+    <label style="margin-top:.6rem">Secret (HMAC-SHA256 · header X-Webhook-Signature)</label>
+    <div class="row">
+      <input class="mono" id="whSecret" readonly value="(tersimpan di server — klik rotate untuk lihat baru)" />
+      <button class="btn ghost" id="btnRotate">Rotate secret</button>
+    </div>
+    <div class="hint" style="margin-top:.7rem">
+      Di PLNMobile_config.json set:<br>
+      <span class="mono">webhookEnabled=true</span>, method POST, events sukses/gagal/menunggu/manual,<br>
+      URL di atas + secret yang sama. Header: <span class="mono">X-Webhook-Event</span>, <span class="mono">X-Webhook-Signature: sha256=&lt;hmac&gt;</span>
+    </div>
+    <div class="actions">
+      <button class="btn ghost" id="btnCopyUrl">Copy URL</button>
+      <button class="btn" id="btnWire">Wire ke PLNMobile config</button>
+    </div>
+    <div class="pre" id="wireOut" style="margin-top:.8rem; display:none"></div>
+  </div>`;
+  $('#app').innerHTML = shell(content);
+  bindShell();
+  $('#btnSaveCred').onclick = async () => {
+    state.username = $('#setUser').value.trim();
+    localStorage.setItem('gd_username', state.username);
+    await api('/api/settings', { method:'POST', body: JSON.stringify({ default_username: state.username }) });
+    toast('Akun aktif disimpan');
+  };
+  const syncTog = () => {
+    const on = !!$('#togCheck').checked;
+    $('#togState').textContent = on ? 'ON' : 'OFF';
+    return on;
+  };
+  syncTog();
+  $('#togCheck').onchange = async () => {
+    const on = syncTog();
+    try {
+      await api('/api/settings', { method:'POST', body: JSON.stringify({ default_check: on }) });
+      state.settings = await api('/api/settings');
+      toast(on ? 'Auto check ON' : 'Auto check OFF');
+    } catch (e) {
+      $('#togCheck').checked = !on;
+      syncTog();
+      toast(e.data?.error || 'Gagal simpan toggle');
+    }
+  };
+  $('#btnPw').onclick = async () => {
+    try {
+      await api('/api/password', { method:'POST', body: JSON.stringify({ current: $('#pwOld').value, new: $('#pwNew').value }) });
+      toast('Password diganti');
+      $('#pwOld').value=''; $('#pwNew').value='';
+    } catch (e) {
+      toast(e.data?.error || 'Gagal ganti password');
+    }
+  };
+  $('#btnCopyUrl').onclick = async () => {
+    await navigator.clipboard.writeText($('#whUrl').value);
+    toast('URL disalin');
+  };
+  $('#btnRotate').onclick = async () => {
+    const r = await api('/api/settings', { method:'POST', body: JSON.stringify({ rotate_webhook_secret: true }) });
+    $('#whSecret').value = r.webhook_secret;
+    state.settings = await api('/api/settings');
+    toast('Secret baru — update juga di PLNMobile');
+  };
+  $('#btnWire').onclick = async () => {
+    // call helper endpoint? we'll add /api/wire-webhook that edits PLNMobile config via server
+    try {
+      const r = await api('/api/wire-webhook', { method:'POST', body: '{}' });
+      $('#wireOut').style.display='block';
+      $('#wireOut').textContent = JSON.stringify(r, null, 2);
+      toast('PLNMobile webhook di-wire');
+    } catch (e) {
+      $('#wireOut').style.display='block';
+      $('#wireOut').textContent = JSON.stringify(e.data || {error:String(e)}, null, 2);
+    }
+  };
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+}
+
+function bindShell() {
+  document.querySelectorAll('[data-view]').forEach(b => {
+    b.onclick = () => { state.view = b.dataset.view; render(); };
+  });
+  const lo = $('#logoutBtn');
+  if (lo) lo.onclick = async () => {
+    await api('/api/logout', { method:'POST', body:'{}' });
+    state.authed = false;
+    render();
+  };
+}
+
+async function render() {
+  if (!state.authed) { renderLogin(); return; }
+  const picked = sessionStorage.getItem('gd_account_picked');
+  if (!picked || !state.username || state.needsAccount) {
+    if (!(state.accounts||[]).length) {
+      try {
+        const a = await api('/api/accounts');
+        state.accounts = a.items || [];
+        state.apiKeyConfigured = !!a.apiKey_configured;
+      } catch {}
+    }
+    renderAccountPicker();
+    return;
+  }
+  if (state.view === 'dashboard') {
+    await loadSettings();
+    await loadDashboard();
+    renderDashboard();
+  } else if (state.view === 'trx') {
+    await loadSettings();
+    renderTrx();
+  } else if (state.view === 'webhooks') {
+    const r = await api('/api/webhooks?limit=80');
+    state.webhooks = r.items||[];
+    renderWebhooks();
+  } else if (state.view === 'settings') {
+    await loadSettings();
+    renderSettings();
+  }
+}
+
+async function bootApp() {
+  await refreshMe();
+  await loadSettings();
+  state.accounts = state.accounts.length ? state.accounts : (state.settings?.accounts || []);
+  state.view = 'dashboard';
+  await render();
+}
+
+(async function init() {
+  await refreshMe();
+  if (state.authed) await bootApp();
+  else renderLogin();
+})();
+</script>
+</body>
+</html>

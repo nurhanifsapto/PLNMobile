@@ -1,0 +1,31 @@
+# Compiled binaries & build artifacts
+*.exe
+*.dll
+*.so
+*.dylib
+*.test
+*.out
+
+# Encrypted vault, runtime data, logs & backups
+data/
+*.enc
+*.lock
+*.log
+*.db
+*.sqlite*
+
+# Credentials & local tunnel config
+tunnel-creds.txt
+NAMED-TUNNEL.txt
+.env
+.env.*
+
+# Third-party binary dumps & reverse engineering scratch
+PLNMobile/
+analysis/
+
+# Python / OS / IDE
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db

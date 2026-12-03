@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#FAFAFA">
+  <title>Diagnostik pembayaran · PLN Mobile</title>
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/diagnostics.css">
+  <script defer src="/diagnostics.js"></script>
+</head>
+<body>
+<main class="diagnostic-page">
+  <header class="heading">
+    <div>
+      <h1>Diagnostik pembayaran</h1>
+      <p class="muted">Pantau order masuk dan tahap pembayaran. Diperbarui setiap 5 detik saat halaman terbuka.</p>
+    </div>
+    <div class="heading-actions">
+      <a class="api-guide-link" href="/"><span class="ms sm">arrow_back</span> Kembali ke Dashboard</a>
+    </div>
+  </header>
+
+  <section class="card diag-toolbar-card">
+    <div class="diag-filter-row">
+      <input id="orderFilter" placeholder="Filter nomor TRX atau ID order…" autocomplete="off" aria-label="Nomor transaksi atau ID">
+      <button id="applyFilter" type="button" class="small"><span class="ms sm">search</span> Tampilkan</button>
+      <button id="clearFilter" class="ghost small" type="button">Reset</button>
+    </div>
+    <p id="diagnosticStatus" class="hint" role="status">Mengambil status…</p>
+    <p id="diagnosticError" class="error" role="alert" hidden></p>
+  </section>
+
+  <section class="card">
+    <div class="card-title">
+      <h2>Order terbaru</h2>
+      <span class="pill muted" id="diagOrderCount">0 order</span>
+    </div>
+    <div class="diagnostic-scroll diag-orders-box">
+      <table>
+        <thead>
+          <tr><th>Transaksi / masuk</th><th>Sumber / metode</th><th>Total</th><th>Status / tahap</th><th>Auto-bayar</th></tr>
+        </thead>
+        <tbody id="diagnosticOrders"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-title">
+      <div>
+        <h2>Jejak pembayaran</h2>
+        <p class="muted">Menampilkan 20 catatan per halaman agar tidak scroll panjang.</p>
+      </div>
+      <div class="heading-actions">
+        <span class="pill muted" id="diagEventCount">0 log</span>
+        <button id="copyDiagnostics" class="secondary small" type="button"><span class="ms sm">content_copy</span> Salin JSON</button>
+      </div>
+    </div>
+    <div class="history-toolbar">
+      <div class="status-pills" id="diagEventFilterPills" role="tablist" aria-label="Filter jenis log">
+        <button type="button" data-ev-filter="all" class="active">Semua</button>
+        <button type="button" data-ev-filter="error">Error saja</button>
+        <button type="button" data-ev-filter="http">HTTP</button>
+        <button type="button" data-ev-filter="order">Order</button>
+      </div>
+      <div class="diag-pager">
+        <button id="diagPrev" type="button" class="ghost small" disabled><span class="ms sm">chevron_left</span></button>
+        <span id="diagPageInfo">Hal 1 / 1</span>
+        <button id="diagNext" type="button" class="ghost small" disabled><span class="ms sm">chevron_right</span></button>
+      </div>
+    </div>
+    <div id="diagnosticEvents" class="diag-events-box"></div>
+  </section>
+</main>
+</body>
+</html>

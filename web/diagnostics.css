@@ -1,0 +1,149 @@
+.diagnostic-page {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 24px 28px 36px;
+}
+
+.diagnostic-page > .card {
+  margin: 16px 0;
+}
+
+.diag-toolbar-card {
+  padding: 18px 22px;
+}
+
+.diag-filter-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.diag-filter-row input {
+  flex: 1;
+  min-width: 220px;
+  border-radius: var(--radius-pill);
+  padding: 9px 16px;
+  min-height: 38px;
+}
+
+.diagnostic-page table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  margin-top: 14px;
+}
+
+.diagnostic-page thead tr {
+  background: var(--bg-surface-recessed);
+}
+
+.diagnostic-page th {
+  padding: 11px 14px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-muted);
+  border-bottom: 0;
+  position: sticky;
+  top: 0;
+  background: var(--bg-surface-recessed);
+  z-index: 1;
+}
+
+.diagnostic-page th:first-child { border-radius: 12px 0 0 12px; }
+.diagnostic-page th:last-child { border-radius: 0 12px 12px 0; }
+
+.diagnostic-page td {
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--divider-row);
+  vertical-align: top;
+  font-size: 13px;
+}
+
+.diagnostic-page small {
+  display: block;
+  margin-top: 3px;
+  color: var(--text-muted);
+  font-size: 11.5px;
+}
+
+.diagnostic-scroll {
+  overflow: auto;
+}
+
+.diag-orders-box {
+  max-height: 280px;
+}
+
+.diag-events-box {
+  margin-top: 12px;
+  max-height: 460px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.diag-pager {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.diag-pager button {
+  padding: 4px 8px;
+  min-height: 32px;
+}
+
+.diagnostic-event {
+  border-bottom: 1px solid var(--divider-row);
+  padding: 10px 4px;
+  margin-top: 0;
+}
+
+.diagnostic-event:last-child {
+  border-bottom: 0;
+}
+
+.diagnostic-event pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 11.5px;
+  background: var(--bg-surface-recessed);
+  padding: 10px 12px;
+  border-radius: var(--radius-strip);
+  margin: 8px 0 4px;
+}
+
+.diagnostic-event summary {
+  cursor: pointer;
+  color: var(--text-primary);
+  font-size: 12.5px;
+  padding: 2px 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.diagnostic-event.is-error summary strong {
+  color: var(--badge-negative-fg);
+}
+
+.diagnostic-page #diagnosticError {
+  color: var(--badge-negative-fg);
+}
+
+.diagnostic-page td a {
+  color: var(--brand-primary);
+  text-decoration: none;
+  font-weight: 600;
+}
+
+@media (max-width: 760px) {
+  .diagnostic-page {
+    padding: 16px 14px 28px;
+  }
+}

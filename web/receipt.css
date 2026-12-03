@@ -1,0 +1,212 @@
+dialog.detail-dialog {
+  width: min(560px, calc(100% - 32px));
+}
+
+.receipt-sheet {
+  display: grid;
+  gap: 16px;
+}
+
+.detail-hero {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 6px 14px;
+  padding: 16px 18px;
+  background: var(--bg-surface-recessed);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-subcard);
+}
+
+.detail-hero .pill {
+  justify-self: start;
+}
+
+.detail-hero strong {
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  grid-column: 2;
+  grid-row: 1 / 3;
+  text-align: right;
+  color: var(--text-primary);
+}
+
+.detail-hero > span:last-child {
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.detail-section {
+  padding-top: 2px;
+}
+
+.detail-section h3 {
+  font-size: 12px;
+  margin: 0 0 6px;
+  color: var(--text-muted);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.detail-section dl {
+  margin: 0;
+}
+
+.detail-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 14px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--divider-row);
+  font-size: 12.5px;
+}
+
+.detail-row dt {
+  color: var(--text-muted);
+  flex: 0 0 40%;
+}
+
+.detail-row dd {
+  margin: 0;
+  text-align: right;
+  font-weight: 500;
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+
+.detail-row.emphasis {
+  border-bottom: 0;
+  padding-top: 12px;
+  font-weight: 600;
+  font-size: 14px;
+}
+
+.detail-row.emphasis dt {
+  color: var(--text-primary);
+}
+
+.token-label {
+  color: var(--badge-success-fg);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.receipt-sheet .token-box,
+.receipt-sheet .notice {
+  margin: 0;
+}
+
+/* Boltshift Segmented Pill Detail Tabs */
+.detail-tabs {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  margin-bottom: 16px;
+  background: var(--bg-surface-recessed);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-pill);
+}
+
+.detail-tabs button {
+  flex: 1;
+  min-height: 34px;
+  padding: 7px 12px;
+  background: transparent;
+  color: var(--text-secondary);
+  border: 0;
+  border-radius: var(--radius-pill);
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.detail-tabs button.active {
+  background: var(--ink-obsidian);
+  color: var(--text-on-brand);
+}
+
+.json-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+#jsonContent {
+  box-sizing: border-box;
+  width: 100%;
+  max-height: 52vh;
+  margin: 0;
+  padding: 14px;
+  overflow: auto;
+  background: var(--ink-obsidian);
+  color: #F4F6FA;
+  border-radius: var(--radius-strip);
+  font-size: 11.5px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.resolve-order {
+  margin: 16px 0;
+  padding: 14px 16px;
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-subcard);
+  background: var(--bg-surface-recessed);
+}
+
+.resolve-order summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.resolve-order p {
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--text-secondary);
+}
+
+.review-confirm {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  margin: 14px 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.review-confirm input[type=checkbox] {
+  width: 17px;
+  height: 17px;
+  flex: 0 0 17px;
+  margin: 2px 0 0;
+  accent-color: var(--brand-primary);
+}
+
+.pill.closed {
+  background: var(--bg-surface-muted);
+  color: var(--text-secondary);
+}
+
+@media (max-width: 760px) {
+  .detail-hero strong {
+    font-size: 19px;
+  }
+  .detail-row dt {
+    flex-basis: 44%;
+  }
+  .receipt-sheet {
+    gap: 14px;
+  }
+}

@@ -1,0 +1,847 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>PLNMobile Console</title>
+  <style>
+    :root {
+      --bg: #0f1419; --panel: #1a2332; --panel2: #243044; --border: #2d3a4f;
+      --text: #e7ecf3; --muted: #8b9bb4; --accent: #3b82f6; --accent2: #22c55e;
+      --warn: #f59e0b; --danger: #ef4444; --ok: #10b981;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      background: radial-gradient(1200px 600px at 10% -10%, #1e3a5f 0%, transparent 50%), var(--bg);
+      color: var(--text); min-height: 100vh;
+    }
+    header {
+      padding: 1rem 1.25rem; border-bottom: 1px solid var(--border);
+      background: rgba(26, 35, 50, 0.9); backdrop-filter: blur(8px);
+      position: sticky; top: 0; z-index: 10;
+      display: flex; flex-wrap: wrap; gap: 0.75rem;
+      align-items: center; justify-content: space-between;
+    }
+    header h1 { margin: 0; font-size: 1.1rem; font-weight: 700; }
+    header h1 span { color: var(--accent); font-weight: 500; font-size: 0.85rem; margin-left: 0.5rem; }
+    .status {
+      display: inline-flex; align-items: center; gap: 0.4rem;
+      font-size: 0.85rem; color: var(--muted);
+      padding: 0.35rem 0.7rem; border-radius: 999px;
+      background: var(--panel2); border: 1px solid var(--border);
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+    .dot.ok { background: var(--ok); box-shadow: 0 0 8px var(--ok); }
+    .dot.bad { background: var(--danger); box-shadow: 0 0 8px var(--danger); }
+    .wrap {
+      display: grid; grid-template-columns: 380px 1fr; gap: 1rem;
+      padding: 1rem; max-width: 1480px; margin: 0 auto;
+    }
+    @media (max-width: 980px) { .wrap { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--panel); border: 1px solid var(--border);
+      border-radius: 12px; padding: 1rem; margin-bottom: 1rem;
+    }
+    .card:last-child { margin-bottom: 0; }
+    .card h2 {
+      margin: 0 0 0.75rem; font-size: 0.95rem; color: var(--muted);
+      text-transform: uppercase; letter-spacing: 0.06em;
+    }
+    label { display: block; font-size: 0.75rem; color: var(--muted); margin: 0.55rem 0 0.25rem; }
+    input, select, textarea {
+      width: 100%; background: var(--bg); border: 1px solid var(--border);
+      color: var(--text); border-radius: 8px; padding: 0.55rem 0.7rem;
+      font-size: 0.9rem; outline: none;
+    }
+    select {
+      cursor: pointer; appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath fill='%238b9bb4' d='M1 1l5 5 5-5'/%3E%3C/svg%3E");
+      background-repeat: no-repeat; background-position: right 0.75rem center; padding-right: 2rem;
+    }
+    select option { background: #1a2332; color: var(--text); }
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--accent); box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2);
+    }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
+    .row3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0.5rem; }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.85rem; }
+    button {
+      cursor: pointer; border: none; border-radius: 8px;
+      padding: 0.55rem 0.9rem; font-size: 0.85rem; font-weight: 600;
+      color: #fff; background: var(--accent);
+    }
+    button.secondary { background: var(--panel2); border: 1px solid var(--border); color: var(--text); }
+    button.ok { background: var(--accent2); color: #052e16; }
+    button.warn { background: var(--warn); color: #1c1400; }
+    button.danger { background: var(--danger); }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    .url-preview {
+      margin-top: 0.75rem; padding: 0.65rem; background: var(--bg);
+      border: 1px dashed var(--border); border-radius: 8px;
+      font-family: ui-monospace, Consolas, monospace; font-size: 0.75rem;
+      word-break: break-all; color: #93c5fd;
+    }
+    .resp-meta { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.5rem; font-size: 0.8rem; color: var(--muted); }
+    .badge { padding: 0.15rem 0.5rem; border-radius: 999px; border: 1px solid var(--border); background: var(--panel2); }
+    .badge.ok { border-color: #065f46; color: #6ee7b7; }
+    .badge.bad { border-color: #7f1d1d; color: #fca5a5; }
+    pre {
+      margin: 0; background: #0b0f14; border: 1px solid var(--border);
+      border-radius: 8px; padding: 0.85rem; overflow: auto; max-height: 48vh;
+      font-size: 0.8rem; line-height: 1.45; white-space: pre-wrap; word-break: break-word;
+    }
+    iframe { width: 100%; min-height: 48vh; border: 1px solid var(--border); border-radius: 8px; background: #fff; }
+    .hint { font-size: 0.75rem; color: var(--muted); margin-top: 0.6rem; line-height: 1.4; }
+    .note {
+      margin-top: 0.75rem; padding: 0.65rem 0.75rem; border-left: 3px solid var(--warn);
+      background: rgba(245, 158, 11, 0.08); border-radius: 0 8px 8px 0;
+      font-size: 0.78rem; color: #fcd34d; line-height: 1.45;
+    }
+    .path-tag {
+      display: inline-block; margin-top: 0.35rem;
+      font-family: ui-monospace, Consolas, monospace; font-size: 0.75rem; color: #93c5fd;
+    }
+    .steps { display: flex; gap: 0.35rem; flex-wrap: wrap; margin-bottom: 0.75rem; }
+    .step {
+      flex: 1; min-width: 90px; text-align: center; padding: 0.45rem 0.35rem;
+      border-radius: 8px; border: 1px solid var(--border); font-size: 0.72rem; color: var(--muted);
+      background: var(--bg);
+    }
+    .step.active { border-color: var(--accent); color: #93c5fd; background: rgba(59,130,246,0.12); }
+    .step.done { border-color: #065f46; color: #6ee7b7; }
+    .wizard-box {
+      border: 1px solid var(--border); border-radius: 10px; padding: 0.85rem;
+      background: var(--bg); margin-top: 0.5rem;
+    }
+    .account-chip {
+      display: flex; align-items: center; justify-content: space-between; gap: 0.5rem;
+      padding: 0.45rem 0.6rem; border: 1px solid var(--border); border-radius: 8px;
+      background: var(--panel2); margin-top: 0.4rem; font-size: 0.85rem;
+    }
+    .account-chip.active { border-color: var(--accent); }
+    .account-chip button { padding: 0.25rem 0.55rem; font-size: 0.72rem; }
+    .mode-tabs { display: flex; gap: 0.35rem; margin-bottom: 0.75rem; }
+    .mode-tabs button {
+      flex: 1; background: transparent; border: 1px solid var(--border); color: var(--muted);
+    }
+    .mode-tabs button.active {
+      background: rgba(59,130,246,0.15); border-color: var(--accent); color: #93c5fd;
+    }
+    .hidden { display: none !important; }
+    .logline {
+      font-family: ui-monospace, Consolas, monospace; font-size: 0.72rem;
+      color: var(--muted); margin-top: 0.35rem; white-space: pre-wrap;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>PLNMobile Console <span>Pengendali API</span></h1>
+    <div class="status"><span class="dot" id="dot"></span><span id="statusText">Belum dicek</span></div>
+  </header>
+
+  <div class="wrap">
+    <aside>
+      <div class="card">
+        <h2>Koneksi</h2>
+        <label>Base URL</label>
+        <input id="baseUrl" value="http://127.0.0.1:8787" placeholder="http://127.0.0.1:8787" />
+        <label>API Key</label>
+        <input id="apiKey" value="oTMMR8zrLZFPir4IIkZtMSfgGfH1f798" />
+        <div class="btn-row">
+          <button class="ok" id="btnPing">Cek Koneksi</button>
+          <button class="secondary" id="btnSave">Simpan</button>
+          <button class="secondary" id="btnDocs">/command</button>
+        </div>
+        <div class="note">
+        Jangan buka file HTML pakai double-click (<code>file://</code>) — itu penyebab Failed to fetch / HTTP 0.<br>
+        Pakai proxy: buka <code>http://127.0.0.1:8787/</code>. Base URL harus ke <code>8787</code> (proxy),
+        PLNMobile tetap di <code>8002</code> di belakang.
+      </div>
+      </div>
+
+      <div class="card">
+        <h2>Akun Aktif</h2>
+        <label>Username (no. HP)</label>
+        <div class="row" style="grid-template-columns:1fr auto; align-items:end; gap:0.5rem">
+          <select id="usernameSelect"></select>
+          <button class="secondary" id="btnRefreshAccounts" style="white-space:nowrap">Refresh</button>
+        </div>
+        <input id="username" value="085768399909" placeholder="atau ketik manual" style="margin-top:0.5rem" />
+        <p class="hint">Dropdown dari <code>/getListAccounts</code>. Field bawah untuk override manual.</p>
+        <div id="accountList"></div>
+        <div class="btn-row">
+          <button class="secondary" id="btnProfile">Profil</button>
+          <button class="secondary" id="btnBalanceQuick">Saldo</button>
+          <button class="danger" id="btnDeleteAccount">Hapus Akun</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Wizard Tambah Akun</h2>
+        <div class="steps">
+          <div class="step active" id="s1">1. Login</div>
+          <div class="step" id="s2">2. OTP</div>
+          <div class="step" id="s3">3. Selesai</div>
+        </div>
+
+        <div class="wizard-box" id="wiz1">
+          <label>No. HP akun PLN</label>
+          <input id="wizPhone" placeholder="08xxxxxxxxxx" />
+          <div class="row">
+            <div>
+              <label>PIN (opsional — login tanpa OTP jika masih valid)</label>
+              <input id="wizPin" placeholder="6 digit" />
+            </div>
+            <div>
+              <label>Kanal OTP</label>
+              <select id="wizChannel">
+                <option value="">default SMS</option>
+                <option value="sms">sms</option>
+                <option value="wa">wa (WhatsApp)</option>
+              </select>
+            </div>
+          </div>
+          <div class="row">
+            <div>
+              <label>bilpayNumber (opsional)</label>
+              <input id="wizBilpayNumber" />
+            </div>
+            <div>
+              <label>bilpayPin (opsional)</label>
+              <input id="wizBilpayPin" />
+            </div>
+          </div>
+          <div class="btn-row">
+            <button class="ok" id="btnWizLogin">1. Kirim / Login</button>
+          </div>
+          <p class="hint">Kalau balasan <code>otp_sent</code> → lanjut isi OTP. Kalau langsung login sukses → loncat ke selesai.</p>
+        </div>
+
+        <div class="wizard-box hidden" id="wiz2">
+          <label>Kode OTP</label>
+          <input id="wizOtp" placeholder="123456" />
+          <div class="btn-row">
+            <button class="ok" id="btnWizOtp">2. Verifikasi OTP</button>
+            <button class="secondary" id="btnWizBack1">Kembali</button>
+          </div>
+        </div>
+
+        <div class="wizard-box hidden" id="wiz3">
+          <div class="note" id="wizDoneMsg">Akun siap dipakai.</div>
+          <div class="btn-row">
+            <button class="ok" id="btnWizBalance">Cek Saldo</button>
+            <button class="secondary" id="btnWizProfile">Lihat Profil</button>
+            <button class="secondary" id="btnWizAgain">Tambah Akun Lain</button>
+          </div>
+        </div>
+
+        <div class="logline" id="wizLog"></div>
+      </div>
+    </aside>
+
+    <main>
+      <div class="card">
+        <div class="mode-tabs">
+          <button class="active" data-mode="api" id="tabApi">API Playground</button>
+          <button data-mode="docs" id="tabDocs">Docs /command</button>
+        </div>
+
+        <div id="apiPanel">
+          <h2>Pilih Endpoint</h2>
+          <div class="row">
+            <div>
+              <label>Grup</label>
+              <select id="groupSelect"></select>
+            </div>
+            <div>
+              <label>Endpoint</label>
+              <select id="endpointSelect"></select>
+            </div>
+          </div>
+          <div class="path-tag" id="pathTag">—</div>
+          <div id="paramFields"></div>
+          <div class="url-preview" id="urlPreview">—</div>
+          <div class="btn-row">
+            <button class="ok" id="btnSend">Kirim Request</button>
+            <button class="secondary" id="btnCopy">Copy URL</button>
+            <button class="secondary" id="btnOpen">Buka Tab Baru</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Response</h2>
+        <div class="resp-meta">
+          <span class="badge" id="httpBadge">HTTP —</span>
+          <span class="badge" id="timeBadge">— ms</span>
+          <span class="badge" id="typeBadge">—</span>
+        </div>
+        <div id="respBody"></div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    const YESNO = [
+      { value: '', label: '(kosong / default)' },
+      { value: '1', label: '1 = ya' },
+      { value: '0', label: '0 = tidak' }
+    ];
+    const NOMINAL = [
+      { value: '20000', label: '20.000' },
+      { value: '50000', label: '50.000' },
+      { value: '100000', label: '100.000' },
+      { value: '200000', label: '200.000' },
+      { value: '500000', label: '500.000' },
+      { value: '1000000', label: '1.000.000' }
+    ];
+
+    const GROUPS = {
+      Akun: [
+        {
+          name: 'List Akun Tersimpan',
+          path: '/getListAccounts',
+          noUser: true,
+          params: []
+        },
+        {
+          name: 'Profil Akun',
+          path: '/getProfile',
+          params: []
+        },
+        {
+          name: 'Tambah Akun (kirim OTP / login PIN)',
+          path: '/add_account',
+          params: [
+            { key: 'password', label: 'PIN (opsional)', type: 'text', placeholder: '260596' },
+            { key: 'channel', label: 'Kanal OTP', type: 'select', options: [
+              { value: '', label: '(default SMS)' },
+              { value: 'sms', label: 'sms' },
+              { value: 'wa', label: 'wa' }
+            ]},
+            { key: 'bilpayNumber', label: 'bilpayNumber', type: 'text' },
+            { key: 'bilpayPin', label: 'bilpayPin', type: 'text' }
+          ]
+        },
+        {
+          name: 'Verifikasi OTP',
+          path: '/add_account_otp',
+          params: [
+            { key: 'otp', label: 'OTP', type: 'text', required: true }
+          ]
+        },
+        {
+          name: 'Verifikasi OTP BilPay',
+          path: '/bilpay_verify_otp',
+          params: [
+            { key: 'bilpayNumber', label: 'bilpayNumber', type: 'text', required: true },
+            { key: 'bilpayPin', label: 'bilpayPin', type: 'text', required: true },
+            { key: 'otp', label: 'OTP BilPay', type: 'text', required: true }
+          ]
+        },
+        { name: 'Hapus Akun', path: '/delete_account', params: [] }
+      ],
+      Info: [
+        { name: 'Balance', path: '/balance', params: [] },
+        {
+          name: 'History',
+          path: '/history',
+          params: [
+            { key: 'page', label: 'page', type: 'text', default: '1' },
+            { key: 'limit', label: 'limit', type: 'text', default: '10' },
+            { key: 'json', label: 'Format JSON', type: 'select', options: YESNO, default: '1' }
+          ]
+        },
+        {
+          name: 'Riwayat Token per Pelanggan',
+          path: '/riwayatToken',
+          params: [
+            { key: 'tujuan', label: 'tujuan (idpel / meter)', type: 'text', required: true },
+            { key: 'limit', label: 'limit', type: 'text' },
+            { key: 'json', label: 'JSON', type: 'select', options: YESNO, default: '1' },
+            { key: 'csv', label: 'CSV', type: 'select', options: YESNO },
+            { key: 'simpan', label: 'Simpan pelanggan', type: 'select', options: [
+              { value: '', label: '(default simpan)' },
+              { value: '0', label: '0 = jangan simpan' },
+              { value: '1', label: '1 = simpan' }
+            ]}
+          ]
+        },
+        {
+          name: 'History Detail',
+          path: '/historyDetail',
+          params: [{ key: 'hash', label: 'hash', type: 'text', required: true }]
+        },
+        {
+          name: 'Download Invoice',
+          path: '/downloadInvoice',
+          params: [
+            { key: 'idtrx', label: 'idtrx', type: 'text' },
+            { key: 'hash', label: 'hash', type: 'text' },
+            { key: 'tujuan', label: 'tujuan', type: 'text' },
+            { key: 'link', label: 'link saja', type: 'select', options: YESNO }
+          ]
+        },
+        {
+          name: 'Denom List',
+          path: '/denomList',
+          params: [{ key: 'tujuan', label: 'tujuan', type: 'text', required: true }]
+        },
+        {
+          name: 'List Voucher',
+          path: '/listVoucher',
+          params: [
+            { key: 'amount', label: 'amount', type: 'select', options: NOMINAL.concat([{value:'10000',label:'10.000'}]), default: '20000', required: true },
+            { key: 'json', label: 'JSON', type: 'select', options: YESNO, default: '1' }
+          ]
+        },
+        { name: 'Saldo Poin', path: '/saldoPoin', params: [] },
+        {
+          name: 'Produk Reward',
+          path: '/produkReward',
+          params: [
+            { key: 'rewardCategoryId', label: 'Kategori', type: 'select', options: [
+              { value: '', label: '(semua)' },
+              { value: '8', label: '8 — Voucher PLN Mobile' },
+              { value: '1', label: '1' }, { value: '2', label: '2' }, { value: '3', label: '3' },
+              { value: '4', label: '4' }, { value: '5', label: '5' }, { value: '6', label: '6' }, { value: '7', label: '7' }
+            ]},
+            { key: 'json', label: 'JSON', type: 'select', options: YESNO, default: '1' }
+          ]
+        }
+      ],
+      Registrasi: [
+        {
+          name: 'Register (kirim OTP)',
+          path: '/register',
+          note: 'Username aktif = nomor HP baru.',
+          params: [
+            { key: 'pin', label: 'PIN', type: 'text', required: true },
+            { key: 'email', label: 'email', type: 'text', required: true },
+            { key: 'otpMethod', label: 'Kanal OTP', type: 'select', options: [
+              { value: 'sms', label: 'sms' }, { value: 'wa', label: 'wa' }
+            ], default: 'sms' },
+            { key: 'nama', label: 'nama', type: 'text' }
+          ]
+        },
+        {
+          name: 'Register OTP HP',
+          path: '/registerOtpVerify',
+          params: [{ key: 'otp', label: 'OTP SMS/WA', type: 'text', required: true }]
+        },
+        {
+          name: 'Register OTP Email',
+          path: '/registerOtpEmail',
+          params: [{ key: 'otp', label: 'OTP Email', type: 'text', required: true }]
+        }
+      ],
+      Transaksi: [
+        {
+          name: 'Beli Token PLN',
+          path: '/token',
+          params: [
+            { key: 'kode_produk', label: 'Nominal', type: 'select', options: NOMINAL, default: '20000', required: true },
+            { key: 'tujuan', label: 'No. meter / idpel', type: 'text', required: true },
+            { key: 'payMethod', label: 'Metode bayar', type: 'select', options: [
+              { value: 'ALLOWALLET', label: 'ALLOWALLET' },
+              { value: 'MOTIONPAY', label: 'MOTIONPAY' },
+              { value: 'BILPAY', label: 'BILPAY' },
+              { value: 'CIMB', label: 'CIMB' },
+              { value: 'CIMB_TF', label: 'CIMB_TF' },
+              { value: 'NAGARI', label: 'NAGARI' },
+              { value: 'BNC', label: 'BNC' },
+              { value: 'VOUCHER', label: 'VOUCHER' }
+            ], default: 'ALLOWALLET' },
+            { key: 'payNumber', label: 'payNumber', type: 'text' },
+            { key: 'payPin', label: 'payPin', type: 'text' },
+            { key: 'voucherId', label: 'voucherId', type: 'text' },
+            { key: 'idtrx', label: 'idtrx', type: 'text', default: 'auto' },
+            { key: 'check', label: 'Inquiry saja', type: 'select', options: YESNO },
+            { key: 'maxDenom', label: 'maxDenom', type: 'select', options: YESNO },
+            { key: 'skipPay', label: 'skipPay', type: 'select', options: YESNO }
+          ]
+        },
+        {
+          name: 'Tukar Poin',
+          path: '/tukarPoin',
+          params: [
+            { key: 'rewardId', label: 'rewardId', type: 'text', required: true },
+            { key: 'idtrx', label: 'idtrx', type: 'text', default: 'auto' },
+            { key: 'check', label: 'Inquiry saja', type: 'select', options: YESNO }
+          ]
+        }
+      ]
+    };
+
+    const $ = (id) => document.getElementById(id);
+    let activeEp = null;
+    let wizStep = 1;
+
+    function loadSaved() {
+      // Kalau dibuka via proxy http://127.0.0.1:8787 , pakai origin itu otomatis
+      try {
+        if (location.protocol.startsWith('http')) {
+          $('baseUrl').value = location.origin;
+        }
+      } catch (_) {}
+
+      try {
+        const s = JSON.parse(localStorage.getItem('plnmobile_console_v2') || '{}');
+        if (s.baseUrl) $('baseUrl').value = s.baseUrl;
+        if (s.apiKey) $('apiKey').value = s.apiKey;
+        if (s.username) $('username').value = s.username;
+      } catch (_) {}
+    }
+    function save() {
+      localStorage.setItem('plnmobile_console_v2', JSON.stringify({
+        baseUrl: $('baseUrl').value.trim().replace(/\/$/, ''),
+        apiKey: $('apiKey').value.trim(),
+        username: currentUser()
+      }));
+      setStatus(true, 'Setting disimpan');
+    }
+    function base() { return $('baseUrl').value.trim().replace(/\/$/, ''); }
+    function currentUser() {
+      const manual = $('username').value.trim();
+      return manual || ($('usernameSelect').value || '').trim();
+    }
+    function setUser(u) {
+      $('username').value = u || '';
+      const sel = $('usernameSelect');
+      if ([...sel.options].some(o => o.value === u)) sel.value = u;
+      updatePreview();
+      save();
+    }
+
+    function setWizStep(n) {
+      wizStep = n;
+      for (let i = 1; i <= 3; i++) {
+        const el = $('s' + i);
+        el.className = 'step' + (i === n ? ' active' : (i < n ? ' done' : ''));
+        $('wiz' + i).classList.toggle('hidden', i !== n);
+      }
+    }
+    function wizLog(msg) {
+      const t = new Date().toLocaleTimeString();
+      $('wizLog').textContent = '[' + t + '] ' + msg + '\n' + ($('wizLog').textContent || '');
+    }
+
+    function fillGroups() {
+      const sel = $('groupSelect');
+      sel.innerHTML = '';
+      Object.keys(GROUPS).forEach((g) => {
+        const o = document.createElement('option');
+        o.value = g; o.textContent = g; sel.appendChild(o);
+      });
+      sel.value = 'Info';
+      fillEndpoints();
+    }
+    function fillEndpoints() {
+      const g = $('groupSelect').value;
+      const sel = $('endpointSelect');
+      sel.innerHTML = '';
+      (GROUPS[g] || []).forEach((ep, i) => {
+        const o = document.createElement('option');
+        o.value = String(i);
+        o.textContent = ep.name + '  →  ' + ep.path;
+        sel.appendChild(o);
+      });
+      onEndpointChange();
+    }
+    function currentEp() {
+      const g = $('groupSelect').value;
+      return (GROUPS[g] || [])[Number($('endpointSelect').value)] || null;
+    }
+    function onEndpointChange() {
+      activeEp = currentEp();
+      const fields = $('paramFields');
+      fields.innerHTML = '';
+      if (!activeEp) return;
+      $('pathTag').textContent = activeEp.path + (activeEp.noUser ? '  (tanpa username)' : '');
+      if (activeEp.note) {
+        const n = document.createElement('div');
+        n.className = 'note'; n.textContent = activeEp.note; fields.appendChild(n);
+      }
+      (activeEp.params || []).forEach((p) => {
+        const lab = document.createElement('label');
+        lab.textContent = p.label + (p.required ? ' *' : '');
+        fields.appendChild(lab);
+        let el;
+        if (p.type === 'select') {
+          el = document.createElement('select');
+          (p.options || []).forEach((opt) => {
+            const o = document.createElement('option');
+            o.value = opt.value; o.textContent = opt.label; el.appendChild(o);
+          });
+          if (p.default != null) el.value = p.default;
+        } else {
+          el = document.createElement('input');
+          el.type = 'text';
+          el.placeholder = p.placeholder || '';
+          if (p.default === 'auto' || p.key === 'idtrx') el.value = String(Date.now());
+          else if (p.default != null) el.value = p.default;
+        }
+        el.id = 'p_' + p.key;
+        el.addEventListener('input', updatePreview);
+        el.addEventListener('change', updatePreview);
+        fields.appendChild(el);
+      });
+      updatePreview();
+    }
+
+    function buildUrl(ep, userOverride, extra) {
+      ep = ep || activeEp;
+      if (!ep) throw new Error('Belum pilih endpoint');
+      const u = new URL(base() + ep.path);
+      u.searchParams.set('apiKey', $('apiKey').value.trim());
+      if (!ep.noUser) {
+        const user = (userOverride != null ? userOverride : currentUser());
+        if (user) u.searchParams.set('username', user);
+      }
+      for (const p of (ep.params || [])) {
+        const el = document.getElementById('p_' + p.key);
+        const v = el ? el.value.trim() : '';
+        if (v !== '') u.searchParams.set(p.key, v);
+      }
+      if (extra) {
+        Object.entries(extra).forEach(([k, v]) => {
+          if (v !== '' && v != null) u.searchParams.set(k, v);
+        });
+      }
+      return u.toString();
+    }
+    function updatePreview() {
+      try { $('urlPreview').textContent = buildUrl(); }
+      catch (e) { $('urlPreview').textContent = e.message; }
+    }
+    function setStatus(ok, text) {
+      $('dot').className = 'dot ' + (ok === true ? 'ok' : ok === false ? 'bad' : '');
+      $('statusText').textContent = text;
+    }
+
+    function showResponse(status, ms, contentType, text, isHtml) {
+      const badge = $('httpBadge');
+      badge.textContent = 'HTTP ' + status;
+      badge.className = 'badge ' + (status >= 200 && status < 400 ? 'ok' : 'bad');
+      $('timeBadge').textContent = ms + ' ms';
+      $('typeBadge').textContent = contentType || 'unknown';
+      const box = $('respBody');
+      box.innerHTML = '';
+      if (isHtml) {
+        const iframe = document.createElement('iframe');
+        iframe.srcdoc = text;
+        box.appendChild(iframe);
+        const details = document.createElement('details');
+        details.style.marginTop = '0.75rem';
+        details.innerHTML = '<summary style="cursor:pointer;color:var(--muted);font-size:0.8rem">Raw HTML</summary>';
+        const pre = document.createElement('pre');
+        pre.textContent = text;
+        details.appendChild(pre);
+        box.appendChild(details);
+      } else {
+        const pre = document.createElement('pre');
+        try { pre.textContent = JSON.stringify(JSON.parse(text), null, 2); }
+        catch (_) { pre.textContent = text || '(empty)'; }
+        box.appendChild(pre);
+      }
+    }
+
+    async function send(url, opts) {
+      opts = opts || {};
+      const t0 = performance.now();
+      setStatus(null, 'Mengirim...');
+      try {
+        const res = await fetch(url, { method: 'GET', mode: 'cors' });
+        const ct = res.headers.get('content-type') || '';
+        const buf = await res.arrayBuffer();
+        const ms = Math.round(performance.now() - t0);
+        const head = new Uint8Array(buf).slice(0, 4);
+        const isPdf = ct.includes('pdf') || (head.length === 4 && head[0] === 0x25 && head[1] === 0x50 && head[2] === 0x44 && head[3] === 0x46);
+        if (isPdf) {
+          const blob = new Blob([buf], { type: 'application/pdf' });
+          const obj = URL.createObjectURL(blob);
+          showResponse(res.status, ms, ct || 'application/pdf', 'PDF diterima — diunduh.', false);
+          const a = document.createElement('a');
+          a.href = obj; a.download = 'invoice.pdf'; a.click();
+          setStatus(res.ok, res.ok ? 'OK (PDF)' : 'HTTP ' + res.status);
+          return { ok: res.ok, status: res.status, text: '', json: null };
+        }
+        const text = new TextDecoder('utf-8').decode(buf);
+        const isHtml = ct.includes('html') || /^\s*<!DOCTYPE|^\s*<html/i.test(text);
+        if (!opts.silentShow) showResponse(res.status, ms, ct, text, isHtml);
+        setStatus(res.ok, res.ok ? 'Connected' : 'HTTP ' + res.status);
+        let json = null;
+        try { json = JSON.parse(text); } catch (_) {}
+        return { ok: res.ok, status: res.status, text, json, isHtml };
+      } catch (e) {
+        const ms = Math.round(performance.now() - t0);
+        if (!opts.silentShow) {
+          showResponse(0, ms, 'error',
+            String(e.message || e) +
+            '\n\nTips:\n- PLNMobile harus jalan di port 8002\n- Base URL = IP mesin app (bukan localhost kalau beda PC)\n- Firewall buka 8002', false);
+        }
+        setStatus(false, 'Gagal konek');
+        return { ok: false, status: 0, text: String(e.message || e), json: null, error: e };
+      }
+    }
+
+    function renderAccountList(list) {
+      const box = $('accountList');
+      const sel = $('usernameSelect');
+      const cur = currentUser();
+      sel.innerHTML = '';
+      const empty = document.createElement('option');
+      empty.value = ''; empty.textContent = list.length ? '(pilih akun)' : '(belum ada akun)';
+      sel.appendChild(empty);
+      box.innerHTML = '';
+      list.forEach((item) => {
+        const val = item.value || item.username || item;
+        const label = item.label || val;
+        const o = document.createElement('option');
+        o.value = val; o.textContent = label;
+        sel.appendChild(o);
+
+        const chip = document.createElement('div');
+        chip.className = 'account-chip' + (val === cur ? ' active' : '');
+        chip.innerHTML = '<span>' + label + '</span>';
+        const useBtn = document.createElement('button');
+        useBtn.className = 'secondary';
+        useBtn.textContent = 'Pakai';
+        useBtn.onclick = () => setUser(val);
+        chip.appendChild(useBtn);
+        box.appendChild(chip);
+      });
+      if (cur && [...sel.options].some(o => o.value === cur)) sel.value = cur;
+    }
+
+    async function refreshAccounts() {
+      const url = base() + '/getListAccounts?apiKey=' + encodeURIComponent($('apiKey').value.trim());
+      const res = await send(url);
+      let list = [];
+      if (Array.isArray(res.json)) list = res.json;
+      else if (res.json && Array.isArray(res.json.data)) list = res.json.data;
+      renderAccountList(list);
+      return list;
+    }
+
+    // Wizard actions
+    $('btnWizLogin').onclick = async () => {
+      const phone = $('wizPhone').value.trim();
+      if (!phone) return alert('Isi no. HP dulu');
+      const extra = {};
+      if ($('wizPin').value.trim()) extra.password = $('wizPin').value.trim();
+      if ($('wizChannel').value) extra.channel = $('wizChannel').value;
+      if ($('wizBilpayNumber').value.trim()) extra.bilpayNumber = $('wizBilpayNumber').value.trim();
+      if ($('wizBilpayPin').value.trim()) extra.bilpayPin = $('wizBilpayPin').value.trim();
+      const u = new URL(base() + '/add_account');
+      u.searchParams.set('apiKey', $('apiKey').value.trim());
+      u.searchParams.set('username', phone);
+      Object.entries(extra).forEach(([k,v]) => u.searchParams.set(k, v));
+      wizLog('POST-like GET ' + u.pathname + ' username=' + phone);
+      const res = await send(u.toString());
+      const msg = (res.json && (res.json.message || res.json.msg)) || res.text.slice(0, 200);
+      wizLog('hasil: ' + msg);
+
+      // success login without OTP?
+      const verified = res.json && (res.json.verified === true || res.json.credential || (res.json.message || '').toLowerCase().includes('berhasil'));
+      const otpNeeded = res.json && (
+        res.json.otp_sent === true ||
+        String(res.json.message || res.json.msg || res.text).toLowerCase().includes('otp')
+      ) && !verified;
+
+      if (verified && !otpNeeded) {
+        setUser(phone);
+        $('wizDoneMsg').textContent = 'Login berhasil tanpa OTP. Username aktif: ' + phone;
+        setWizStep(3);
+        await refreshAccounts();
+        return;
+      }
+      // default: go to OTP step (PLN often needs OTP on new device)
+      setUser(phone);
+      setWizStep(2);
+      $('wizOtp').focus();
+    };
+
+    $('btnWizOtp').onclick = async () => {
+      const phone = $('wizPhone').value.trim() || currentUser();
+      const otp = $('wizOtp').value.trim();
+      if (!otp) return alert('Isi OTP');
+      const u = new URL(base() + '/add_account_otp');
+      u.searchParams.set('apiKey', $('apiKey').value.trim());
+      u.searchParams.set('username', phone);
+      u.searchParams.set('otp', otp);
+      wizLog('verifikasi OTP ' + phone);
+      const res = await send(u.toString());
+      const msg = (res.json && (res.json.message || res.json.msg)) || res.text.slice(0, 200);
+      wizLog('hasil OTP: ' + msg);
+      if (res.ok) {
+        setUser(phone);
+        $('wizDoneMsg').textContent = 'OTP OK. Akun ' + phone + ' aktif.';
+        setWizStep(3);
+        await refreshAccounts();
+      }
+    };
+
+    $('btnWizBack1').onclick = () => setWizStep(1);
+    $('btnWizAgain').onclick = () => {
+      $('wizPhone').value = '';
+      $('wizPin').value = '';
+      $('wizOtp').value = '';
+      setWizStep(1);
+    };
+    $('btnWizBalance').onclick = async () => {
+      const u = base() + '/balance?apiKey=' + encodeURIComponent($('apiKey').value.trim()) +
+        '&username=' + encodeURIComponent(currentUser());
+      await send(u);
+    };
+    $('btnWizProfile').onclick = async () => {
+      const u = base() + '/getProfile?apiKey=' + encodeURIComponent($('apiKey').value.trim()) +
+        '&username=' + encodeURIComponent(currentUser());
+      await send(u);
+    };
+
+    $('btnRefreshAccounts').onclick = () => refreshAccounts();
+    $('usernameSelect').addEventListener('change', () => {
+      if ($('usernameSelect').value) setUser($('usernameSelect').value);
+    });
+    $('btnProfile').onclick = async () => {
+      await send(base() + '/getProfile?apiKey=' + encodeURIComponent($('apiKey').value.trim()) +
+        '&username=' + encodeURIComponent(currentUser()));
+    };
+    $('btnBalanceQuick').onclick = async () => {
+      await send(base() + '/balance?apiKey=' + encodeURIComponent($('apiKey').value.trim()) +
+        '&username=' + encodeURIComponent(currentUser()));
+    };
+    $('btnDeleteAccount').onclick = async () => {
+      const user = currentUser();
+      if (!user) return alert('Pilih akun dulu');
+      if (!confirm('Hapus akun ' + user + ' dari PLNMobile?')) return;
+      await send(base() + '/delete_account?apiKey=' + encodeURIComponent($('apiKey').value.trim()) +
+        '&username=' + encodeURIComponent(user));
+      await refreshAccounts();
+    };
+
+    $('groupSelect').addEventListener('change', fillEndpoints);
+    $('endpointSelect').addEventListener('change', onEndpointChange);
+    $('btnPing').onclick = () => send(base() + '/?apiKey=' + encodeURIComponent($('apiKey').value.trim()));
+    $('btnDocs').onclick = () => send(base() + '/command?apiKey=' + encodeURIComponent($('apiKey').value.trim()) +
+      '&username=' + encodeURIComponent(currentUser()));
+    $('btnSave').onclick = save;
+    $('btnSend').onclick = () => { try { send(buildUrl()); } catch (e) { alert(e.message); } };
+    $('btnCopy').onclick = async () => {
+      try { await navigator.clipboard.writeText(buildUrl()); setStatus(true, 'URL disalin'); }
+      catch (e) { alert(e.message); }
+    };
+    $('btnOpen').onclick = () => { try { window.open(buildUrl(), '_blank'); } catch (e) { alert(e.message); } };
+    ['baseUrl', 'apiKey', 'username'].forEach((id) => $(id).addEventListener('input', updatePreview));
+
+    loadSaved();
+    fillGroups();
+    setWizStep(1);
+    refreshAccounts().catch(() => {});
+  </script>
+</body>
+</html>
