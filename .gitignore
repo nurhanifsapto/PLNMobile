@@ -17,6 +17,8 @@ data/
 # Credentials & local tunnel config
 tunnel-creds.txt
 NAMED-TUNNEL.txt
+state.json
+.vault.key
 .env
 .env.*
 

@@ -1,0 +1,22 @@
+[Unit]
+Description=PLN Mobile Go Server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=pln
+Group=pln
+WorkingDirectory=/opt/pln-mobile
+Environment=TZ=Asia/Jakarta
+Environment=PLN_LISTEN=127.0.0.1:8787
+Environment=PLN_VAULT=/opt/pln-mobile/data/go/state.enc
+# Opsional: set secret enkripsi vault sendiri (kalau kosong, otomatis dibuat di data/go/.vault.key)
+# Environment=PLN_VAULT_KEY=ganti-dengan-secret-panjang-acak
+ExecStart=/opt/pln-mobile/pln-web serve
+Restart=always
+RestartSec=3
+LimitNOFILE=65535
+
+[Install]
+WantedBy=multi-user.target

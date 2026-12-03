@@ -55,14 +55,76 @@ func orderCustomerName(o *Order) string {
 	return str(o.MeterData["name"])
 }
 
+func orderFullReply(o *Order) string {
+	if o == nil {
+		return ""
+	}
+	parts := []string{}
+	if o.Hash != "" {
+		parts = append(parts, "Hash: "+o.Hash)
+	}
+	if len(o.Receipt) > 0 {
+		if groups, ok := o.Receipt["informations"].([]any); ok && len(groups) > 0 {
+			for _, g := range groups {
+				rows, _ := object(g)["data"].([]any)
+				for _, r := range rows {
+					rm := object(r)
+					lbl := strings.TrimSpace(str(rm["label"]))
+					if lbl == "" {
+						lbl = strings.TrimSpace(str(rm["code"]))
+					}
+					val := strings.TrimSpace(str(rm["value"]))
+					if lbl != "" && val != "" {
+						parts = append(parts, lbl+": "+val)
+					}
+				}
+			}
+		} else {
+			if raw, err := json.Marshal(o.Receipt); err == nil && len(raw) > 2 {
+				s := string(raw)
+				if len(s) > 4000 {
+					s = s[:4000] + "..."
+				}
+				parts = append(parts, s)
+			}
+		}
+	}
+	if len(parts) == 0 && o.Message != "" {
+		return o.Message
+	}
+	out := strings.Join(parts, " | ")
+	if len(out) > 4000 {
+		out = out[:4000] + "..."
+	}
+	return out
+}
+
 func googleSheetsRow(o *Order) M {
 	source := "dashboard"
 	if o.ExternalRef != "" {
 		source = "h2h"
+	} else if strings.HasPrefix(o.ID, "pln-") {
+		source = "pln_history"
 	}
 	token := ""
 	if o.Status == "success" {
 		token = findToken(o.Receipt)
+	}
+	tariffPower := strings.TrimSpace(plnInfoField(o.Receipt, "power_tariff", "tariff_power", "tarif_daya", "segment_power"))
+	if tariffPower == "" {
+		t := strings.TrimSpace(str(o.MeterData["tariff"]))
+		p := strings.TrimSpace(str(o.MeterData["power"]))
+		if t != "" && p != "" {
+			tariffPower = t + "/" + p
+		} else if t != "" {
+			tariffPower = t
+		} else {
+			tariffPower = p
+		}
+	}
+	kwh := strings.TrimSpace(plnInfoField(o.Receipt, "kwh", "total_kwh", "jml_kwh"))
+	if kwh == "" {
+		kwh = strings.TrimSpace(str(o.Receipt["kwh"]))
 	}
 	return M{
 		"id":            o.ID,
@@ -74,6 +136,8 @@ func googleSheetsRow(o *Order) M {
 		"username":      o.Username,
 		"meter":         o.Meter,
 		"customerName":  orderCustomerName(o),
+		"tariffPower":   tariffPower,
+		"kwh":           kwh,
 		"productCode":   integrationProductCode(o.Amount),
 		"amount":        o.Amount,
 		"fee":           o.Fee,
@@ -84,6 +148,8 @@ func googleSheetsRow(o *Order) M {
 		"va":            o.VA,
 		"errorCode":     o.ErrorCode,
 		"message":       o.Message,
+		"plnHash":       o.Hash,
+		"fullReply":     orderFullReply(o),
 	}
 }
 
@@ -152,13 +218,14 @@ func exportOrdersCSV(orders []*Order) []byte {
 	buf.Write([]byte{0xEF, 0xBB, 0xBF}) // UTF-8 BOM for Excel & Google Sheets
 	w := csv.NewWriter(&buf)
 	_ = w.Write([]string{
-		"No TRX", "Ref ID", "Waktu WIB", "Update WIB", "Sumber", "Akun PLN",
-		"No Meter", "Nama Pelanggan", "Produk", "Nominal", "Biaya", "Total",
-		"Metode", "Status", "Token", "VA", "Error Code", "Pesan",
+		"No", "No TRX", "Ref ID", "Waktu WIB", "Update WIB", "Sumber", "Akun PLN",
+		"No Meter", "Nama Pelanggan", "Tarif/Daya", "kWh", "Produk", "Nominal", "Biaya", "Total",
+		"Metode", "Status", "Token", "VA", "Error Code", "Pesan", "Hash PLN", "Full Reply",
 	})
-	for _, o := range orders {
+	for idx, o := range orders {
 		row := googleSheetsRow(o)
 		_ = w.Write([]string{
+			strconv.Itoa(idx + 1),
 			csvSafeCell(str(row["transactionNo"])),
 			csvSafeCell(str(row["refId"])),
 			csvSafeCell(str(row["createdWIB"])),
@@ -167,6 +234,8 @@ func exportOrdersCSV(orders []*Order) []byte {
 			csvSafeCell(str(row["username"])),
 			csvSafeCell(str(row["meter"])),
 			csvSafeCell(str(row["customerName"])),
+			csvSafeCell(str(row["tariffPower"])),
+			csvSafeCell(str(row["kwh"])),
 			csvSafeCell(str(row["productCode"])),
 			strconv.FormatInt(o.Amount, 10),
 			strconv.FormatInt(o.Fee, 10),
@@ -177,6 +246,8 @@ func exportOrdersCSV(orders []*Order) []byte {
 			csvSafeCell(o.VA),
 			csvSafeCell(o.ErrorCode),
 			csvSafeCell(o.Message),
+			csvSafeCell(str(row["plnHash"])),
+			csvSafeCell(str(row["fullReply"])),
 		})
 	}
 	w.Flush()
@@ -249,9 +320,27 @@ func (e *Engine) pushGoogleSheets(ctx context.Context, eventType string, rows []
 		syncErr = errors.New("koneksi ke Google Sheets gagal")
 	} else {
 		defer resp.Body.Close()
-		_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, 4096))
+		rawBody, _ := io.ReadAll(io.LimitReader(resp.Body, 8192))
+		bodyText := strings.TrimSpace(string(rawBody))
 		if resp.StatusCode < 200 || resp.StatusCode >= 300 {
 			syncErr = fmt.Errorf("Google Sheets menolak request (HTTP %d)", resp.StatusCode)
+		} else if strings.HasPrefix(strings.ToLower(bodyText), "<!doctype") || strings.HasPrefix(strings.ToLower(bodyText), "<html") {
+			if strings.Contains(bodyText, "accounts.google.com") || strings.Contains(strings.ToLower(bodyText), "sign in") {
+				syncErr = errors.New("Google Apps Script meminta login — pastikan Deploy Web App disetel 'Who has access: Anyone (Siapa saja)'")
+			} else {
+				syncErr = errors.New("Google Apps Script mengembalikan error HTML — pastikan script dibuat dari menu Ekstensi > Apps Script di dalam Spreadsheet lalu Deploy baru")
+			}
+		} else if bodyText != "" {
+			var res map[string]any
+			if jerr := json.Unmarshal(rawBody, &res); jerr == nil {
+				if okVal, hasOK := res["ok"].(bool); hasOK && !okVal {
+					if em := str(res["error"]); em != "" {
+						syncErr = fmt.Errorf("Google Apps Script menolak: %s", em)
+					} else {
+						syncErr = errors.New("Google Apps Script mengembalikan ok=false")
+					}
+				}
+			}
 		}
 	}
 	_ = e.store.update(func(s *State) error {
@@ -294,6 +383,8 @@ func (e *Engine) testGoogleSheets(ctx context.Context) (M, error) {
 		"username":      "080000000000",
 		"meter":         "123456789012",
 		"customerName":  "TES KONEKSI PLN MOBILE",
+		"tariffPower":   "R1M/900VA",
+		"kwh":           "13.2",
 		"productCode":   "PLN_20000",
 		"amount":        20000,
 		"fee":           0,
@@ -304,6 +395,8 @@ func (e *Engine) testGoogleSheets(ctx context.Context) (M, error) {
 		"va":            "",
 		"errorCode":     "",
 		"message":       "Tes koneksi Google Sheets dari PLN Mobile berhasil.",
+		"plnHash":       "test-hash",
+		"fullReply":     "Hash: test-hash | Status: Tes koneksi Google Sheets berhasil",
 	}
 	if err := e.pushGoogleSheets(ctx, "sheets.test", []M{row}); err != nil {
 		return nil, err
@@ -312,7 +405,7 @@ func (e *Engine) testGoogleSheets(ctx context.Context) (M, error) {
 }
 
 func (e *Engine) syncAllOrdersToGoogleSheets(ctx context.Context) (M, error) {
-	orders := filterOrders(e.store.read(), "", "", "", "", 200)
+	orders := filterOrders(e.store.read(), "", "", "", "", 1000)
 	rows := make([]M, 0, len(orders))
 	for _, o := range orders {
 		rows = append(rows, googleSheetsRow(o))
@@ -596,6 +689,10 @@ func (e *Engine) importPLNHistory(ctx context.Context, username string, pages in
 								hasTS = true
 							}
 						}
+						if len(saved.Receipt) == 0 && len(item) > 0 {
+							saved.Receipt = item
+							changed = true
+						}
 						if hasTS && bestTS > 0 {
 							if saved.Created != bestTS {
 								saved.Created = bestTS
@@ -634,7 +731,7 @@ func (e *Engine) importPLNHistory(ctx context.Context, username string, pages in
 					method = "ALLOWALLET"
 				}
 
-				receipt := M{}
+				receipt := item
 				meterData := M{}
 				status := "failed"
 				stage := ""

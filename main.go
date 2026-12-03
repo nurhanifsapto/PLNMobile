@@ -19,8 +19,16 @@ func main() {
 		cmd = os.Args[1]
 	}
 	flags := flag.NewFlagSet(cmd, flag.ExitOnError)
-	listen := flags.String("listen", "127.0.0.1:8787", "alamat web")
-	vault := flags.String("vault", "data/go/state.enc", "file sesi terenkripsi")
+	defaultListen := "127.0.0.1:8787"
+	if v := os.Getenv("PLN_LISTEN"); v != "" {
+		defaultListen = v
+	}
+	defaultVault := "data/go/state.enc"
+	if v := os.Getenv("PLN_VAULT"); v != "" {
+		defaultVault = v
+	}
+	listen := flags.String("listen", defaultListen, "alamat web")
+	vault := flags.String("vault", defaultVault, "file sesi terenkripsi")
 	meter := flags.String("meter", "", "opsional: cek meter read-only pada akun pertama")
 	amount := flags.Int64("amount", 20000, "nominal penawaran")
 	diagnosticOrder := flags.String("order", "", "opsional: nomor transaksi untuk diagnostik")
@@ -65,7 +73,20 @@ func main() {
 		if err := s.update(func(*State) error { return nil }); err != nil {
 			log.Fatal(err)
 		}
-		fmt.Printf("Impor berhasil: %d akun, %d riwayat; vault Windows DPAPI.\n", len(state.Accounts), len(state.Orders))
+		fmt.Printf("Impor berhasil: %d akun, %d riwayat; vault terenkripsi.\n", len(state.Accounts), len(state.Orders))
+		return
+	}
+	if cmd == "export" {
+		store, err := openStore(*vault)
+		if err != nil {
+			log.Fatal("Tidak bisa membaca vault untuk ekspor: ", err)
+		}
+		state := store.read()
+		enc := json.NewEncoder(os.Stdout)
+		enc.SetIndent("", "  ")
+		if err := enc.Encode(state); err != nil {
+			log.Fatal(err)
+		}
 		return
 	}
 	store, err := openStore(*vault)

@@ -10,26 +10,37 @@ const GSHEETS_SCRIPT_TEMPLATE = `function doPost(e) {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   var sheet = ss.getSheetByName('Transaksi') || ss.insertSheet('Transaksi');
   var headers = [
-    'No TRX','Ref ID','Waktu WIB','Update WIB','Sumber','Akun PLN',
-    'No Meter','Nama Pelanggan','Produk','Nominal','Biaya','Total',
-    'Metode','Status','Token','VA','Error Code','Pesan'
+    'No','No TRX','Ref ID','Waktu WIB','Update WIB','Sumber','Akun PLN',
+    'No Meter','Nama Pelanggan','Tarif/Daya','kWh','Produk','Nominal','Biaya','Total',
+    'Metode','Status','Token','VA','Error Code','Pesan','Hash PLN','Full Reply'
   ];
-  if (sheet.getLastRow() === 0) sheet.appendRow(headers);
+  if (sheet.getLastRow() === 0) {
+    sheet.appendRow(headers);
+  } else if (String(sheet.getRange(1, 1).getValue()) === 'No TRX') {
+    sheet.insertColumnBefore(1);
+    sheet.getRange(1, 1, 1, headers.length).setValues([headers]);
+  } else if (sheet.getLastColumn() < headers.length) {
+    sheet.getRange(1, 1, 1, headers.length).setValues([headers]);
+  }
   var rows = body.rows || [];
   var existing = {};
   if (sheet.getLastRow() > 1) {
-    var colA = sheet.getRange(2, 1, sheet.getLastRow() - 1, 1).getValues();
-    for (var i = 0; i < colA.length; i++) existing[String(colA[i][0])] = i + 2;
+    var colB = sheet.getRange(2, 2, sheet.getLastRow() - 1, 1).getValues();
+    for (var i = 0; i < colB.length; i++) {
+      if (colB[i][0]) existing[String(colB[i][0])] = i + 2;
+    }
   }
   rows.forEach(function(r) {
+    var rowIdx = r.transactionNo ? existing[String(r.transactionNo)] : null;
+    var targetRow = rowIdx || (sheet.getLastRow() + 1);
     var vals = [
+      targetRow - 1,
       r.transactionNo || '', r.refId || '', r.createdWIB || '', r.updatedWIB || '',
       r.source || '', r.username || '', r.meter || '', r.customerName || '',
-      r.productCode || '', r.amount || 0, r.fee || 0, r.total || 0,
+      r.tariffPower || '', r.kwh || '', r.productCode || '', r.amount || 0, r.fee || 0, r.total || 0,
       r.method || '', r.status || '', r.token || '', r.va || '',
-      r.errorCode || '', r.message || ''
+      r.errorCode || '', r.message || '', r.plnHash || '', r.fullReply || ''
     ];
-    var rowIdx = r.transactionNo ? existing[String(r.transactionNo)] : null;
     if (rowIdx) {
       sheet.getRange(rowIdx, 1, 1, vals.length).setValues([vals]);
     } else {
