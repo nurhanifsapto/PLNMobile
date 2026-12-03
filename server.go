@@ -97,7 +97,7 @@ func (a *App) handler() http.Handler {
 			}
 		}
 		if r.URL.Path == "/api/health" {
-			jsonResponse(w, 200, M{"ok": true, "engine": "go-direct", "version": 1, "plnAppVersion": appVersion, "checkoutRevision": checkoutRevision})
+			jsonResponse(w, 200, M{"ok": true, "engine": "go-direct", "version": 1, "plnAppVersion": appVersion, "checkoutRevision": checkoutRevision, "uiBuild": uiBuild()})
 			return
 		}
 		cookie, _ := r.Cookie("pln_session")

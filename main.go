@@ -44,6 +44,11 @@ func main() {
 	if len(os.Args) > 2 {
 		_ = flags.Parse(os.Args[2:])
 	}
+	// The UI fingerprint reads only embedded assets, so it needs no vault lock.
+	if cmd == "uibuild" {
+		fmt.Println(uiBuild())
+		return
+	}
 	// A diagnostic snapshot reads the atomically replaced vault and local log;
 	// it neither obtains a writer lock nor makes upstream requests.
 	if cmd == "diagnostics" {
@@ -245,6 +250,7 @@ func main() {
 		_ = srv.Shutdown(shutdown)
 	}()
 	log.Printf("PLN Web Go: http://%s (tanpa PLNMobile.exe)", *listen)
+	log.Printf("UI build %s · PLNMobile %s", uiBuild(), appVersion)
 	e.diagnostic(nil, "server_started", M{"diagnosticsVersion": 1})
 	if err = srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
 		log.Fatal(err)
