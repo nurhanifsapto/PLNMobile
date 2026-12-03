@@ -3,6 +3,7 @@ package main
 import (
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 )
 
@@ -44,5 +45,28 @@ func TestStaticPagesRequireLogin(t *testing.T) {
 				t.Fatalf("redirect target %q, want /", rec.Header().Get("Location"))
 			}
 		})
+	}
+}
+
+// The page CSP sets style-src 'self' without 'unsafe-inline', so any style
+// attribute in the bundle is silently dropped by the browser: the layout it
+// was meant to produce never happens. Catch them at build time instead.
+func TestBundleHasNoInlineStyleAttributes(t *testing.T) {
+	entries, err := webFiles.ReadDir("web")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, entry := range entries {
+		name := entry.Name()
+		if !strings.HasSuffix(name, ".html") && !strings.HasSuffix(name, ".js") {
+			continue
+		}
+		raw, err := webFiles.ReadFile("web/" + name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if strings.Contains(string(raw), `style="`) {
+			t.Errorf("%s uses a style attribute; move it to a CSS class or set it via element.style", name)
+		}
 	}
 }

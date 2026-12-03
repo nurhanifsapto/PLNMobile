@@ -147,3 +147,8 @@
     padding: 16px 14px 28px;
   }
 }
+
+.meta-inline {
+  display: inline;
+  margin: 0;
+}

@@ -51,12 +51,12 @@ function renderEvents() {
     const key = [event.at, event.attemptId, event.event, event.endpoint].join(':');
     const isErr = !!(event.error || event.errorCode || (event.httpStatus && event.httpStatus >= 400));
     const httpBadge = event.httpStatus ? `<span class="pill ${event.httpStatus >= 400 ? 'failed' : 'ready'}">HTTP ${Number(event.httpStatus)}</span>` : '';
-    const dur = event.durationMs !== undefined ? `<small style="display:inline;margin:0">${Number(event.durationMs)} ms</small>` : '';
+    const dur = event.durationMs !== undefined ? `<small class="meta-inline">${Number(event.durationMs)} ms</small>` : '';
     const trxNo = event.transactionNo || '';
     const trxBadge = trxNo
       ? `<a class="pill muted" href="/?tab=history&order=${encodeURIComponent(trxNo)}" title="Buka di Riwayat transaksi">${escapeHTML(trxNo)}</a>`
       : `<span class="pill muted">Server</span>`;
-    return `<details class="diagnostic-event ${isErr ? 'is-error' : ''}" data-event-key="${escapeHTML(key)}" ${expanded.has(key) ? 'open' : ''}><summary><small style="display:inline;margin:0">${escapeHTML(formatTime(event.at))}</small>${trxBadge}<strong>${escapeHTML(eventNames[event.event] || event.event)}</strong><span>${escapeHTML(event.endpoint || event.stage || '')}</span>${httpBadge}${dur}</summary><pre>${escapeHTML(JSON.stringify(event, null, 2))}</pre></details>`;
+    return `<details class="diagnostic-event ${isErr ? 'is-error' : ''}" data-event-key="${escapeHTML(key)}" ${expanded.has(key) ? 'open' : ''}><summary><small class="meta-inline">${escapeHTML(formatTime(event.at))}</small>${trxBadge}<strong>${escapeHTML(eventNames[event.event] || event.event)}</strong><span>${escapeHTML(event.endpoint || event.stage || '')}</span>${httpBadge}${dur}</summary><pre>${escapeHTML(JSON.stringify(event, null, 2))}</pre></details>`;
   }).join('') || '<p class="hint">Belum ada log yang cocok dengan filter ini.</p>';
 }
 

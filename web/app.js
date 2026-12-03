@@ -85,8 +85,11 @@ function renderAnalytics(){
     const val=d.total||d.count;
     const pct=val>0?Math.max(14,Math.round((val/maxVal)*100)):8;
     const active=d.key===peak.key&&val>0;
-    return `<div class="bar-col ${active?'active':''}" title="${esc(d.label)}: ${d.count} order · ${esc(money(d.total))}"><div class="bar-track"><div class="bar-fill" style="height:${pct}%"></div></div><span class="bar-label">${esc(d.label)}</span></div>`;
+    return `<div class="bar-col ${active?'active':''}" title="${esc(d.label)}: ${d.count} order · ${esc(money(d.total))}"><div class="bar-track"><div class="bar-fill" data-pct="${pct}"></div></div><span class="bar-label">${esc(d.label)}</span></div>`;
   }).join('');
+  // The page CSP forbids style attributes, so bar heights are applied through
+  // the CSSOM after the markup lands; an inline style would be dropped.
+  chartEl.querySelectorAll('.bar-fill').forEach(el=>{el.style.height=el.dataset.pct+'%'});
   if($('chartPeakLabel'))$('chartPeakLabel').textContent=peak.count>0?`Puncak ${peak.label}: ${peak.count} order`:'Belum ada transaksi 7 hari terakhir';
   if($('chartPeakTotal'))$('chartPeakTotal').textContent=money(peak.total);
 
@@ -265,7 +268,7 @@ if($('checkAllBalances'))$('checkAllBalances').onclick=()=>run($('checkAllBalanc
   if($('maxSingleOrderNote'))$('maxSingleOrderNote').textContent=d.maxSingleOrder>0?`Lewat ${esc(paymentNames[d.maxSingleOrderMethod]||d.maxSingleOrderMethod)} di akun ${esc(d.maxSingleOrderAccount)}`:'Tidak ada akun yang saldonya terbaca; order bisa gagal';
   const fmt=w=>w?.readable?`<b>${esc(money(w.amount))}</b>${w.balanceType==='cached_limit'?'<small>Cache terakhir</small>':''}`:w?.isBinded?'<small>Tertaut · belum terbaca</small>':'<small>Belum tertaut</small>';
   const rows=(d.accounts||[]).map(a=>`<div class="balance-account-row"><span><b>${esc(a.username)}</b></span><span>${fmt(a.alloWallet)}<small>Allo Wallet</small></span><span>${fmt(a.alloPayLater)}<small>Allo PayLater</small></span><span>${fmt(a.motionPay)}<small>MotionPay</small></span><span class="right">${badge(a.status)}</span></div>`);
-  if($('allBalancesList'))$('allBalancesList').innerHTML=rows.length?`<div class="table-strip" style="grid-template-columns:1.3fr 1fr 1fr 0.9fr 0.7fr"><span>Akun PLN</span><span>Allo Wallet</span><span>Limit PayLater</span><span>MotionPay</span><span>Status</span></div>`+rows.join(''):'<p class="hint">Belum ada akun PLN tersambung.</p>';
+  if($('allBalancesList'))$('allBalancesList').innerHTML=rows.length?`<div class="table-strip balance-strip"><span>Akun PLN</span><span>Allo Wallet</span><span>Limit PayLater</span><span>MotionPay</span><span>Status</span></div>`+rows.join(''):'<p class="hint">Belum ada akun PLN tersambung.</p>';
   toast('Saldo gabungan diperbarui ('+(d.accountCount||0)+' akun)');
 });
 $('checkWallet').onclick=()=>run($('checkWallet'),async()=>{const d=await api('/balance',{username:$('account').value,method:$('method').value});const name=paymentNames[d.method]||d.method;$('walletSummary').textContent=d.isBinded?(d.readable?`Saldo ${name}: ${money(d.amount)}`:`${name} terhubung · saldo belum terbaca`):`${name} belum terhubung`});

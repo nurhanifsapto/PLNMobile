@@ -432,6 +432,14 @@ dialog[open] {
   color: var(--brand-primary);
 }
 
+.balance-strip {
+  grid-template-columns: 1.3fr 1fr 1fr 0.9fr 0.7fr;
+  height: auto;
+  min-height: 44px;
+  padding-top: 12px;
+  padding-bottom: 12px;
+}
+
 .balance-account-list {
   margin-top: 14px;
 }
@@ -502,6 +510,10 @@ dialog[open] {
   display: flex;
   align-items: flex-end;
   overflow: visible;
+}
+
+.json-toolbar.spaced {
+  margin-top: 8px;
 }
 
 .bar-fill {
