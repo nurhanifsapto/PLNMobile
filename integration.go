@@ -207,9 +207,33 @@ func isPermanentMeterError(err error) bool {
 	return code == "METER_INVALID" || code == "METER_TYPE_MISMATCH" || code == "PURCHASE_LIMIT_EXCEEDED" || code == "DENOMINATION_UNAVAILABLE" || code == "ORDER_IN_PROGRESS"
 }
 
+// The meter check reads customer data that is identical from every account, so
+// a PLN verdict on the number (HTTP 4xx such as "Nomor yang Anda masukkan
+// salah") would only repeat on the next account and leave one failed record per
+// account behind. Only failures tied to the account or the connection justify
+// trying another account.
+func isMeterCheckFailoverError(err error) bool {
+	if err == nil || isPermanentMeterError(err) {
+		return false
+	}
+	switch failureCode(err, nil) {
+	case "SESSION_EXPIRED", "UPSTREAM_UNAVAILABLE":
+		return true
+	}
+	var upstream *APIError
+	if errors.As(err, &upstream) {
+		return upstream.Code == 401 || upstream.Code == 403 || upstream.Code == 429 || upstream.Code >= 500
+	}
+	return false
+}
+
 func isPreDebitFailoverError(err error, order *Order) bool {
 	if err == nil {
 		return false
+	}
+	var staged *prepareStageError
+	if errors.As(err, &staged) && staged.Stage == prepareStageMeterCheck {
+		return isMeterCheckFailoverError(err)
 	}
 	if order == nil {
 		return !isPermanentMeterError(err)
@@ -577,7 +601,7 @@ func (a *App) integrationHandler(w http.ResponseWriter, r *http.Request) {
 			if err == nil {
 				break
 			}
-			if !failoverEnabled || idx+1 >= len(candidates) || isPermanentMeterError(err) {
+			if !failoverEnabled || idx+1 >= len(candidates) || !isMeterCheckFailoverError(err) {
 				break
 			}
 		}
@@ -600,8 +624,7 @@ func (a *App) integrationHandler(w http.ResponseWriter, r *http.Request) {
 			if checkErr == nil {
 				break
 			}
-			code := failureCode(checkErr, nil)
-			if !failoverEnabled || idx+1 >= len(candidates) || code == "METER_INVALID" || code == "METER_TYPE_MISMATCH" {
+			if !failoverEnabled || idx+1 >= len(candidates) || !isMeterCheckFailoverError(checkErr) {
 				break
 			}
 		}

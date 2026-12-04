@@ -49,6 +49,19 @@ func (e *Engine) blockingOrder(o *Order) *Order {
 var errBlockedOrder = errors.New("Selesaikan transaksi sebelumnya di popup ini. Cek status, atau tutup catatannya setelah memastikan saldo tidak terpotong.")
 var errExternalRefExists = errors.New("ref_id sudah digunakan")
 
+// prepareStageError keeps the prepare stage on the error so callers can tell a
+// failure that depends on the account (session, connectivity) from one that
+// depends on the customer data, which every account would reproduce.
+type prepareStageError struct {
+	Stage string
+	Err   error
+}
+
+func (e *prepareStageError) Error() string { return e.Stage + ": " + e.Err.Error() }
+func (e *prepareStageError) Unwrap() error { return e.Err }
+
+const prepareStageMeterCheck = "cek meter"
+
 func canCloseOrder(o *Order) bool {
 	return o.Status == "unknown" || ((o.Status == "pending" || o.Status == "awaiting_payment") && o.Created > 0 && now()-o.Created >= 5*60000)
 }
@@ -327,7 +340,7 @@ func (e *Engine) prepareLocked(ctx context.Context, o *Order) (*Order, error) {
 	}); err != nil {
 		return nil, err
 	}
-	stage := "cek meter"
+	stage := prepareStageMeterCheck
 	ctx = e.traceOrder(ctx, o)
 	source := "dashboard"
 	if o.ExternalRef != "" {
@@ -338,7 +351,7 @@ func (e *Engine) prepareLocked(ctx context.Context, o *Order) (*Order, error) {
 	}
 	e.diagnostic(o, "order_received", M{"source": source, "amount": o.Amount, "autoPayOnCreate": o.AutoPayOnCreate})
 	fail := func(err error) (*Order, error) {
-		err = fmt.Errorf("%s: %w", stage, err)
+		err = &prepareStageError{Stage: stage, Err: err}
 		o.Status = "prepare_failed"
 		o.Message = err.Error()
 		o.ErrorCode = failureCode(err, nil)

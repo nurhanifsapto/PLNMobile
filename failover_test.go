@@ -297,3 +297,84 @@ func TestMultiAccountPayLaterPreDebitFailoverAndNoPostDebitFailover(t *testing.T
 		t.Fatalf("post-debit failure must stop as unknown without failover: order=%+v err=%v debitsA=%d debitsB=%d", o2, err2, debitsA.Load(), debitsB.Load())
 	}
 }
+
+// A PLN verdict on the customer number is the same from every account: one
+// failed record, no second account tried, and the H2H /check stops as well.
+func TestMeterRejectedByPLNDoesNotFailOverToNextAccount(t *testing.T) {
+	e, accA, accB := setupTwoAccountsEngine(t)
+	if _, err := e.setPaymentAccount("", true); err != nil {
+		t.Fatal(err)
+	}
+	settings, err := e.saveIntegrationSettings(true, true, 1000000)
+	if err != nil {
+		t.Fatal(err)
+	}
+	key, secret := settings["apiKey"].(string), settings["secret"].(string)
+
+	var checksA, checksB atomic.Int32
+	e.http.Transport = roundTripFunc(func(r *http.Request) (*http.Response, error) {
+		tok := r.Header.Get("x-plnmobile-token")
+		status := 200
+		var res M
+		switch {
+		case strings.Contains(r.URL.Path, "/balance/linkedgateway"):
+			res = M{"data": M{"isBinded": true, "amount": 100000, "balanceType": "CASH"}}
+		case strings.Contains(r.URL.Path, "/accounts/check/"):
+			if tok == "token-A" {
+				checksA.Add(1)
+			} else {
+				checksB.Add(1)
+			}
+			status = 400
+			res = M{"code": 400, "message": "Nomor yang Anda masukkan salah, silakan periksa kembali."}
+		default:
+			t.Fatalf("unexpected request %s (%s)", r.URL.Path, tok)
+		}
+		return &http.Response{StatusCode: status, Header: make(http.Header), Body: io.NopCloser(bytes.NewReader(marshal(res)))}, nil
+	})
+
+	a := &App{engine: e, attempts: map[string]throttle{}}
+	call := func(path, body string) (int, M) {
+		r := httptest.NewRequest("POST", path, bytes.NewBufferString(body))
+		ts := strconv.FormatInt(time.Now().Unix(), 10)
+		r.Header.Set("Authorization", "Bearer "+key)
+		r.Header.Set("X-Gerbang-Timestamp", ts)
+		r.Header.Set("X-Gerbang-Signature", integrationSignature(secret, ts, "POST", r.URL.RequestURI(), []byte(body)))
+		w := httptest.NewRecorder()
+		a.handler().ServeHTTP(w, r)
+		var out M
+		if err := json.Unmarshal(w.Body.Bytes(), &out); err != nil {
+			t.Fatal(err)
+		}
+		return w.Code, out
+	}
+
+	st, resp := call("/integrations/v1/orders", `{"ref_id":"meter-rejected-01","username":"","meter":"860165913220","amount":5000,"method":"ALLOWALLET"}`)
+	if st == 200 || resp["errorCode"] != "UPSTREAM_REJECTED" {
+		t.Fatalf("expected UPSTREAM_REJECTED, got status=%d resp=%v", st, resp)
+	}
+	if checksA.Load()+checksB.Load() != 1 {
+		t.Fatalf("meter check must run on one account only, got A=%d B=%d", checksA.Load(), checksB.Load())
+	}
+	orders := e.store.read().Orders
+	if len(orders) != 1 {
+		t.Fatalf("expected one failed record, got %d", len(orders))
+	}
+	for _, saved := range orders {
+		if saved.Status != "prepare_failed" || strings.Contains(saved.Message, "dialihkan") {
+			t.Fatalf("unexpected record: status=%s message=%q", saved.Status, saved.Message)
+		}
+	}
+	_ = accA
+	_ = accB
+
+	checksA.Store(0)
+	checksB.Store(0)
+	st, resp = call("/integrations/v1/check", `{"username":"","meter":"860165913220"}`)
+	if st == 200 || resp["errorCode"] != "UPSTREAM_REJECTED" {
+		t.Fatalf("expected /check UPSTREAM_REJECTED, got status=%d resp=%v", st, resp)
+	}
+	if checksA.Load()+checksB.Load() != 1 {
+		t.Fatalf("/check must stop at the first account, got A=%d B=%d", checksA.Load(), checksB.Load())
+	}
+}
