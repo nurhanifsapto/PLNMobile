@@ -811,6 +811,17 @@ dialog::backdrop {
   animation: toastIn 0.22s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
+/* Top-layer popover: undo the UA popover box so the toast keeps its place. */
+.toast[popover] {
+  inset: auto auto 24px 50%;
+  width: auto;
+  height: auto;
+  margin: 0;
+  border: 0;
+  padding: 12px 22px;
+  overflow: visible;
+}
+
 a.payment-link {
   display: inline-flex;
   align-items: center;
