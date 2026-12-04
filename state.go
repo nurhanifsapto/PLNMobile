@@ -14,18 +14,18 @@ import (
 
 type M = map[string]any
 type Account struct {
-	Username      string      `json:"username"`
-	Access        string      `json:"accessToken"`
-	Refresh       string      `json:"refreshToken"`
-	AccessExpiry  int64       `json:"accessTokenExpiresAt"`
-	RefreshExpiry int64       `json:"refreshTokenExpiresAt"`
-	MobileToken   string      `json:"plnMobileToken"`
-	Device        M           `json:"deviceProfile"`
-	AutoRefresh   bool        `json:"autoRefresh"`
-	Status        string      `json:"status"`
-	LastRefresh   int64       `json:"lastRefresh"`
-	NextRefresh   int64       `json:"nextRefresh"`
-	LastError     string      `json:"lastError"`
+	Username          string      `json:"username"`
+	Access            string      `json:"accessToken"`
+	Refresh           string      `json:"refreshToken"`
+	AccessExpiry      int64       `json:"accessTokenExpiresAt"`
+	RefreshExpiry     int64       `json:"refreshTokenExpiresAt"`
+	MobileToken       string      `json:"plnMobileToken"`
+	Device            M           `json:"deviceProfile"`
+	AutoRefresh       bool        `json:"autoRefresh"`
+	Status            string      `json:"status"`
+	LastRefresh       int64       `json:"lastRefresh"`
+	NextRefresh       int64       `json:"nextRefresh"`
+	LastError         string      `json:"lastError"`
 	MotionPayPIN      string      `json:"motionPayPin,omitempty"`
 	LastPayLaterLimit int64       `json:"lastPayLaterLimit,omitempty"`
 	LastPayLaterAt    int64       `json:"lastPayLaterAt,omitempty"`
@@ -78,6 +78,10 @@ type Order struct {
 	Reference         string `json:"-"`
 	PaymentURL        string `json:"paymentUrl,omitempty"`
 	VA                string `json:"va,omitempty"`
+	VAExpires         string `json:"vaExpires,omitempty"`
+	GatewayCode       string `json:"gatewayCode,omitempty"`
+	MethodName        string `json:"methodName,omitempty"`
+	PaymentGuidance   any    `json:"paymentGuidance,omitempty"`
 	Receipt           M      `json:"receipt,omitempty"`
 	Gateway           M      `json:"-"`
 }

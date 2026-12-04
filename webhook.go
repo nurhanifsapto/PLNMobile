@@ -91,6 +91,18 @@ func webhookOrderData(o *Order) M {
 		"total": o.Total, "method": o.Method, "created": o.Created, "expires": o.Expires,
 		"updated": o.Updated, "va": o.VA,
 	}
+	if o.MethodName != "" {
+		data["methodName"] = o.MethodName
+	}
+	if o.GatewayCode != "" {
+		data["gatewayCode"] = o.GatewayCode
+	}
+	if o.VAExpires != "" {
+		data["vaExpires"] = o.VAExpires
+	}
+	if o.PaymentGuidance != nil {
+		data["paymentGuidance"] = o.PaymentGuidance
+	}
 	if o.ClosedAt > 0 {
 		data["closedAt"] = o.ClosedAt
 		data["closedFromStatus"] = o.ClosedFromStatus

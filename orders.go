@@ -288,7 +288,7 @@ func (e *Engine) allWalletBalances(ctx context.Context) M {
 	}
 }
 func (e *Engine) prepare(ctx context.Context, o *Order) (*Order, error) {
-	if !idPattern.MatchString(o.ID) || !digits.MatchString(o.Meter) || o.Amount < 5000 || o.Amount > 10000000 || methods[o.Method] == "" {
+	if !idPattern.MatchString(o.ID) || !digits.MatchString(o.Meter) || o.Amount < 5000 || o.Amount > 10000000 || !validOrderMethod(o.Method) {
 		return nil, errors.New("parameter order tidak valid")
 	}
 	unlock := e.lock(o.Username)
@@ -388,10 +388,14 @@ func (e *Engine) prepareLocked(ctx context.Context, o *Order) (*Order, error) {
 		}
 	}
 	stage = prepareStageMethodCheck
-	if entry, gwErr := e.paymentMethodAvailability(ctx, a, o.Method); gwErr != nil {
+	if entry, gwErr := e.paymentMethodAvailability(ctx, a, orderGatewayCode(o)); gwErr != nil {
+		if isDynamicMethod(o.Method) {
+			// A catalogue-only method cannot be sent to PLN unverified.
+			return fail(gwErr)
+		}
 		e.diagnostic(o, "payment_method_catalogue_unreadable", M{"catalogueError": failureCode(gwErr, nil)})
 	} else if entry != nil {
-		fields := M{"listed": true}
+		fields := M{"listed": true, "flow": methodFlow(o.Method)}
 		if entry.ActiveKnown {
 			fields["active"] = entry.Active
 		}
@@ -405,6 +409,13 @@ func (e *Engine) prepareLocked(ctx context.Context, o *Order) (*Order, error) {
 		if methodErr := paymentMethodFailure(o.Method, entry); methodErr != nil {
 			return fail(methodErr)
 		}
+		if isDynamicMethod(o.Method) {
+			o.GatewayCode = entry.Raw
+			o.MethodName = entry.Name
+			o.PaymentGuidance = entry.Guidance
+		}
+	} else if isDynamicMethod(o.Method) {
+		return fail(&Failure{Code: "PAYMENT_METHOD_UNAVAILABLE", Message: "PLN Mobile tidak menawarkan metode " + o.Method + " untuk akun ini"})
 	} else {
 		e.diagnostic(o, "payment_method_checked", M{"listed": false})
 	}
@@ -436,12 +447,12 @@ func (e *Engine) prepareLocked(ctx context.Context, o *Order) (*Order, error) {
 		return fail(errors.New("reference order tidak tersedia"))
 	}
 	stage = "cek biaya"
-	fee, err := e.pln(ctx, a, "POST", plnCheckFeePath, M{"referenceOrderId": o.Reference, "productName": "prepaid", "paymentMethodCode": methods[o.Method]})
+	fee, err := e.pln(ctx, a, "POST", plnCheckFeePath, M{"referenceOrderId": o.Reference, "productName": "prepaid", "paymentMethodCode": orderGatewayCode(o)})
 	if err != nil {
 		return fail(err)
 	}
-	if quoted := quotedGatewayCode(object(fee["data"])); quoted != "" && quoted != gatewayCodeFor(o.Method) {
-		return fail(&Failure{Code: "PAYMENT_METHOD_MISMATCH", Message: fmt.Sprintf("PLN menetapkan metode %s padahal yang diminta %s; penawaran tidak dibuat agar tidak dibayar lewat metode lain", quoted, gatewayCodeFor(o.Method))})
+	if quoted, want := quotedGatewayCode(object(fee["data"])), normalizeGatewayCode(orderGatewayCode(o)); quoted != "" && quoted != want && e.catalogueListsCode(ctx, a, quoted) {
+		return fail(&Failure{Code: "PAYMENT_METHOD_MISMATCH", Message: fmt.Sprintf("PLN menetapkan metode %s padahal yang diminta %s; penawaran tidak dibuat agar tidak dibayar lewat metode lain", quoted, want)})
 	}
 	if ref := str(object(fee["data"])["referenceOrderId"]); ref != "" {
 		o.Reference = ref
@@ -463,7 +474,12 @@ func (e *Engine) prepareLocked(ctx context.Context, o *Order) (*Order, error) {
 	if final := num(object(d["paymentMethods"])["totalAmount"]); final > 0 {
 		o.Total = final
 	}
-	o.VA = str(object(d["paymentMethods"])["billKey"])
+	quotedMethod := object(d["paymentMethods"])
+	o.VA = str(quotedMethod["billKey"])
+	if o.VA == "" {
+		o.VA = str(quotedMethod["bill_key"])
+	}
+	o.VAExpires = gatewayText(quotedMethod["expiration"])
 	if o.Total == 0 {
 		o.Total = num(object(fee["data"])["totalAmount"])
 	}
@@ -595,7 +611,7 @@ func (e *Engine) pay(ctx context.Context, id string, total int64, paymentPIN ...
 	o.Status = "awaiting_payment"
 	o.PaymentStage = "provider_checkout"
 	o.Message = "Lanjutkan pembayaran di halaman resmi penyedia, lalu cek status untuk melihat token."
-	if o.Method == "CIMB" || o.Method == "CIMB_TF" || o.Method == "NAGARI" {
+	if methodFlow(o.Method) == "instruction" {
 		o.Message = "Buka instruksi pembayaran penyedia, cocokkan nomor virtual account dan total, lalu lakukan pembayaran melalui bank. Setelah itu cek status untuk mengambil token."
 	}
 	if err = e.saveOrder(o); err != nil {

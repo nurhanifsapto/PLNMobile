@@ -102,6 +102,27 @@ dialog.detail-dialog {
   margin: 0;
 }
 
+/* PLN's how-to-pay steps for bank transfer / virtual account methods. */
+.payment-guidance {
+  margin: 12px 0 0;
+  padding: 10px 14px;
+  background: var(--bg-surface-recessed);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-md, 10px);
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.payment-guidance summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.payment-guidance p {
+  margin: 6px 0 0;
+}
+
 /* Boltshift Segmented Pill Detail Tabs */
 .detail-tabs {
   display: flex;

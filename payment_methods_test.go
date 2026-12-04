@@ -22,6 +22,7 @@ func gatewayCatalogueFixture(active, linked bool, fee int64, description string)
 		}},
 		{"code": "BANK", "name": "Bank", "sort": 2, "paymentMethods": []M{
 			{"code": "cimb-doku", "name": "CIMB", "isActive": true, "isLinked": false, "fee": "2500.00"},
+			{"code": "mandiri-va", "name": "Mandiri VA", "isActive": true, "fee": 2500, "paymentGuidance": []M{{"title": "Transfer Melalui ATM", "steps": []string{"Pilih <b>Bayar/Beli</b>", "Input kode institusi <b>88755</b>"}}}},
 		}},
 	}}
 }
@@ -32,8 +33,11 @@ func TestGatewayMethodsParsesCatalogue(t *testing.T) {
 		t.Fatal(err)
 	}
 	list := gatewayMethods(decoded)
-	if len(list) != 3 {
-		t.Fatalf("expected 3 methods, got %+v", list)
+	if len(list) != 4 {
+		t.Fatalf("expected 4 methods, got %+v", list)
+	}
+	if va := list[3]; va.Code != "mandiri-va" || va.Raw != "mandiri-va" || va.Guidance == nil || va.Fee != 2500 {
+		t.Fatalf("mandiri entry: %+v", va)
 	}
 	allo := list[0]
 	if allo.Code != "allo-wallet" || !allo.ActiveKnown || allo.Active || !allo.FeeKnown || allo.Fee != 1750 || allo.Description != "Minimum transaksi Rp10.000" {
@@ -225,7 +229,7 @@ func TestCheckReportsPaymentMethods(t *testing.T) {
 
 	// Dashboard route shares the catalogue and its cache.
 	dash, err := e.paymentMethods(context.Background(), accA)
-	if err != nil || len(dash["methods"].([]M)) != 3 {
+	if err != nil || len(dash["methods"].([]M)) != 4 {
 		t.Fatalf("dashboard catalogue: %v %v", dash, err)
 	}
 	if c.catalogue.Load() != 1 {

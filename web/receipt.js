@@ -5,6 +5,29 @@ const paymentNames = {
   CIMB: 'CIMB Doku', CIMB_TF: 'CIMB Transfer', NAGARI: 'Nagari'
 };
 
+// Catalogue-only methods carry PLN's own name on the order.
+function methodLabel(order) { return order.methodName || paymentNames[order.method] || order.method; }
+
+function stripTags(value) { return String(value).replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim(); }
+
+// PLN's how-to-pay guidance has no fixed shape; render it as plain text.
+function guidanceHTML(value, depth) {
+  if (depth > 4 || value == null) return '';
+  if (typeof value === 'string' || typeof value === 'number') { const text = stripTags(value); return text ? `<p>${esc(text)}</p>` : ''; }
+  if (Array.isArray(value)) return value.map(v => guidanceHTML(v, depth + 1)).join('');
+  if (typeof value === 'object') {
+    let out = '';
+    const title = value.title || value.name || value.label || value.channel;
+    if (title) out += `<p><b>${esc(stripTags(title))}</b></p>`;
+    for (const [key, child] of Object.entries(value)) {
+      if (['title', 'name', 'label', 'channel', 'icon', 'image', 'url', 'id', 'code'].includes(key)) continue;
+      out += guidanceHTML(child, depth + 1);
+    }
+    return out;
+  }
+  return '';
+}
+
 function receiptData(order) {
   const receipt = order.receipt || {};
   const items = new Map();
@@ -86,12 +109,13 @@ function renderReceipt(order) {
   const feeValue = value('tax');
   const fee = feeValue === null ? order.fee : feeValue;
   const total = value('total');
-  const method = value('payment_gateway') || paymentNames[order.method] || order.method;
+  const method = value('payment_gateway') || methodLabel(order);
 
   let html = `<div class="receipt-sheet"><div class="detail-hero">${badge(order.status==='pending'&&order.canRetry?'pending_retry':order.status)}<strong>${esc(receiptCurrency(total, order.total || order.amount))}</strong><span>${esc(receiptTime)}</span></div>`;
   if (token) html += `<div class="token-box"><span class="token-label">TOKEN LISTRIK</span><div class="token-number">${esc(token)}</div><button class="secondary small" id="copyToken">Salin token</button></div>`;
   if (order.status === 'success') html += '<button type="button" class="ghost small invoice-button" id="downloadOrderInvoice">Unduh faktur PDF dari PLN</button>';
-  if (order.va && order.status==='awaiting_payment') html += `<div class="token-box"><span class="token-label">VIRTUAL ACCOUNT · ${esc(paymentNames[order.method]||order.method)}</span><div class="token-number">${esc(order.va)}</div><button class="secondary small" id="copyVA">Salin virtual account</button><p class="hint">Cocokkan nomor, nama penerima dan total dengan instruksi resmi penyedia sebelum transfer.</p></div>`;
+  if (order.va && order.status==='awaiting_payment') html += `<div class="token-box"><span class="token-label">VIRTUAL ACCOUNT · ${esc(methodLabel(order))}</span><div class="token-number">${esc(order.va)}</div><button class="secondary small" id="copyVA">Salin virtual account</button>${order.vaExpires?`<p class="hint">Berlaku sampai ${esc(order.vaExpires)}.</p>`:''}<p class="hint">Cocokkan nomor, nama penerima dan total dengan instruksi resmi penyedia sebelum transfer.</p></div>`;
+  if (order.status==='awaiting_payment' && order.paymentGuidance) { const guidance = guidanceHTML(order.paymentGuidance, 0); if (guidance) html += `<details class="payment-guidance"><summary>Cara pembayaran dari PLN Mobile</summary>${guidance}</details>`; }
   if (order.payLater) html += detailSection('Allo PayLater · 1 bulan', [detailRow('Total pelunasan', money(order.payLater.repaymentAmount)), detailRow('Jatuh tempo', order.payLater.payDueDate), detailRow('Biaya admin', order.payLater.adminFee == null ? null : money(order.payLater.adminFee)), detailRow('Biaya layanan PayLater', order.payLater.serviceFee == null ? null : money(order.payLater.serviceFee))]);
   if (order.message && order.status !== 'success') html += `<p class="notice">${esc(order.message)}</p>`;
 	if (order.attempts?.length > 1) html += `<details><summary>Riwayat percobaan (${order.attempts.length})</summary>${order.attempts.map(a=>`<p><b>Percobaan ${esc(a.number)} · ${esc(labels[a.status]||a.status)}</b><br>${esc(date(a.created))}<br>${esc(a.message||'')}</p>`).join('')}</details>`;
