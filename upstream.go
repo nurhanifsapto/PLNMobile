@@ -21,7 +21,7 @@ import (
 )
 
 const plnBase = "https://connect-gateway.pln.co.id"
-const appVersion = "8.1.1"
+const appVersion = "8.1.4"
 
 type APIError struct {
 	Code         int

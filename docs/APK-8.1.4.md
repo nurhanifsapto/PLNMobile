@@ -34,7 +34,7 @@ Pemeriksaan katalog metode yang ditambahkan pada `payment_methods.go` tetap berl
 
 ## Versi yang dikirim Go
 
-`appVersion` di `upstream.go` masih `8.1.1` (header `x-plnmobile-version` dan akhiran `x-device-info`). Versi di aplikasi diambil dari `PackageInfo` saat runtime, jadi tidak muncul sebagai literal. Menaikkan ke `8.1.4` hanya mengubah dua header itu; endpoint yang dipakai sama di kedua versi. Belum diubah sampai diputuskan.
+`appVersion` di `upstream.go` dinaikkan dari `8.1.1` ke `8.1.4` pada 4 Desember 2026 (header `x-plnmobile-version` dan akhiran `x-device-info`; `/api/health` menampilkan `plnAppVersion: 8.1.4`). Versi di aplikasi diambil dari `PackageInfo` saat runtime, jadi tidak muncul sebagai literal. Hanya dua header itu yang berubah; endpoint yang dipakai sama di kedua versi. Perilaku PLN terhadap versi baru belum diverifikasi dengan transaksi nyata.
 
 ## Probe read-only
 

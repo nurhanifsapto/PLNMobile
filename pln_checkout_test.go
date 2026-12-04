@@ -23,8 +23,8 @@ func TestCheckout811ContractAndCustomerIDMapping(t *testing.T) {
 	var seenCheckFeeV2, seenProcessV2, seenChunkedV2 bool
 
 	mock(t, e, func(w http.ResponseWriter, r *http.Request) {
-		if got := r.Header.Get("x-plnmobile-version"); got != "8.1.1" {
-			t.Errorf("x-plnmobile-version = %q, want 8.1.1", got)
+		if got := r.Header.Get("x-plnmobile-version"); got != "8.1.4" {
+			t.Errorf("x-plnmobile-version = %q, want 8.1.4", got)
 		}
 		switch {
 		case strings.Contains(r.URL.Path, "/payment/gateway/list"):
@@ -129,7 +129,7 @@ func TestCheckout811ContractAndCustomerIDMapping(t *testing.T) {
 	app.handler().ServeHTTP(rec, req)
 	var health M
 	_ = json.Unmarshal(rec.Body.Bytes(), &health)
-	if health["plnAppVersion"] != "8.1.1" || health["checkoutRevision"] != "811-customer-id" {
+	if health["plnAppVersion"] != "8.1.4" || health["checkoutRevision"] != "811-customer-id" {
 		t.Fatalf("unexpected /api/health: %v", health)
 	}
 
