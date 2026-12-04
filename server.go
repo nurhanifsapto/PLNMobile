@@ -410,6 +410,8 @@ func (a *App) handler() http.Handler {
 			result, err = a.engine.importPLNHistory(r.Context(), body.Username, body.Page)
 		case "/api/payment-gateways":
 			result, err = a.engine.paymentGateways(r.Context(), body.Username)
+		case "/api/payment-methods":
+			result, err = a.engine.paymentMethods(r.Context(), body.Username)
 		case "/api/balance":
 			result, err = a.engine.walletBalance(r.Context(), body.Username, body.Method)
 		case "/api/balance/all":

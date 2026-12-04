@@ -95,7 +95,7 @@ Saldo dompet dapat dicek dengan `POST /integrations/v1/balance`, body `{"usernam
 {"username":"08xxxxxxxxxx","meter":"123456789012"}
 ```
 
-Respons `data` berisi `group: PRABAYAR`, `productCode: PLN_PREPAID`, `name`, `meterNo`, `tariff`, `powerVA`, `subsidized`, dan `purchaseQuota.denominations` dengan `code`, `amount`, serta perkiraan `kwh`. Kode per nominal memakai format `PLN_<NOMINAL_RUPIAH>`, misalnya `PLN_5000` dan `PLN_20000` jika ditawarkan PLN untuk meter tersebut. Daftar ini diambil dari PLN setiap cek; jangan menganggap Rp20.000 sebagai nominal minimum. Kode produk adalah alias internal Gerbang PLN, bukan SKU resmi PLN. Limit kWh merupakan jatah pembelian bulanan, bukan sisa energi pada meter.
+Respons `data` berisi `group: PRABAYAR`, `productCode: PLN_PREPAID`, `name`, `meterNo`, `tariff`, `powerVA`, `subsidized`, dan `purchaseQuota.denominations` dengan `code`, `amount`, serta perkiraan `kwh`. Kode per nominal memakai format `PLN_<NOMINAL_RUPIAH>`, misalnya `PLN_5000` dan `PLN_20000` jika ditawarkan PLN untuk meter tersebut. Daftar ini diambil dari PLN setiap cek; jangan menganggap Rp20.000 sebagai nominal minimum. Kode produk adalah alias internal Gerbang PLN, bukan SKU resmi PLN. Limit kWh merupakan jatah pembelian bulanan, bukan sisa energi pada meter. Respons juga memuat `paymentMethods`: katalog metode pembayaran PLN Mobile untuk akun yang dipakai, dengan `method` (kode metode API ini), `code`, `name`, `active`, `linked`, `fee` (biaya admin PLN), dan `description` bila PLN menyertakannya. `active: false` berarti PLN Mobile menonaktifkan metode itu (tampil abu-abu di aplikasi); order dengan metode tersebut ditolak `PAYMENT_METHOD_UNAVAILABLE` sebelum order dibuat di PLN. Pakai `fee` untuk menghitung harga maksimum sebelum mengirim order; total penawaran tetap mengikuti angka PLN saat order.
 
 ### Cek tagihan pascabayar
 
@@ -157,6 +157,9 @@ Respons gagal H2H berisi `ok:false`, `errorCode`, dan pesan `error`. `errorCode`
 | `SESSION_EXPIRED` | Sesi akun PLN harus login ulang. | Login PIN/OTP di dashboard. |
 | `ORDER_IN_PROGRESS` / `REF_ID_CONFLICT` | Ada transaksi belum pasti atau `ref_id` dipakai untuk parameter lain. | Periksa order lama; gunakan `ref_id` baru hanya untuk transaksi yang benar-benar berbeda. |
 | `PAYMENT_STATUS_UNKNOWN` | Hasil debit belum pasti. | Cek order yang sama dan `/refresh`; **jangan debit ulang**. |
+| `PAYMENT_METHOD_UNAVAILABLE` | PLN Mobile menonaktifkan metode untuk pembelian ini; `message` memuat alasan PLN. Tidak dialihkan ke akun lain. | Pakai metode lain atau nominal lain; cek `paymentMethods` pada `/check`. |
+| `PAYMENT_METHOD_NOT_LINKED` | Dompet belum tertaut pada akun PLN yang dipakai. Failover mencoba akun berikutnya. | Tautkan dompet pada akun itu atau kirim `username` lain. |
+| `PAYMENT_METHOD_MISMATCH` | PLN menetapkan metode lain dari yang diminta; penawaran tidak dibuat. | Laporkan; jangan ulangi otomatis sampai penyebabnya jelas. |
 | `UPSTREAM_UNAVAILABLE` / `UPSTREAM_REJECTED` | Koneksi gagal atau upstream menolak request. | Lihat HTTP/kode upstream dan status order sebelum mencoba lagi. |
 
 Contoh limit habis saat membuat order:

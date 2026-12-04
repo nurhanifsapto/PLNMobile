@@ -27,6 +27,8 @@ func TestCheckout811ContractAndCustomerIDMapping(t *testing.T) {
 			t.Errorf("x-plnmobile-version = %q, want 8.1.1", got)
 		}
 		switch {
+		case strings.Contains(r.URL.Path, "/payment/gateway/list"):
+			jsonResponse(w, 200, M{"code": 200, "data": []any{}})
 		case strings.Contains(r.URL.Path, "/accounts/check/"):
 			jsonResponse(w, 200, M{"code": 200, "data": M{
 				"type":     "prepaid",

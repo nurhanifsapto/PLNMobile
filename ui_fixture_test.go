@@ -70,6 +70,8 @@ func TestUIFixture(t *testing.T) {
 	_ = e.saveOrder(&Order{ID: "demo-blocker-00001", Username: "081234567890", Meter: "123456789012", Amount: 20000, Total: 20000, Method: "ALLOWALLET", Status: "unknown", Created: now() - 3600000, Hash: "missing-INQUIRY", Message: "Hasil belum pasti. Allo Wallet HTTP 401: Invalid signature"})
 	mock(t, e, func(w http.ResponseWriter, r *http.Request) {
 		switch {
+		case strings.Contains(r.URL.Path, "/payment/gateway/list"):
+			jsonResponse(w, 200, M{"code": 200, "data": []any{}})
 		case strings.Contains(r.URL.Path, "accounts/check"):
 			jsonResponse(w, 200, M{"data": M{"type": "prepaid", "name": "PELANGGAN DEMO", "meter_id": "123456789012", "meter_no": "987654321012", "energy_type": "R1T", "energy": 2200, "is_subsidized": false, "address": "Alamat contoh", "nama_kab": "BEKASI", "nama_prov": "JAWA BARAT"}})
 		case r.URL.Path == "/api/v1/meter/accounts":

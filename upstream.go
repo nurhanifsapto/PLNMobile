@@ -51,6 +51,8 @@ type Engine struct {
 	webhookHTTP         *http.Client // Used only by local tests; production uses a pinned public-IP transport.
 	webhookAllowPrivate bool
 	diagnostics         *diagnosticLog
+	gatewayMu           sync.Mutex
+	gatewayCache        map[string]gatewayCacheEntry
 }
 
 func newEngine(s *Store) *Engine {

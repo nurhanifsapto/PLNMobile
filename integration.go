@@ -204,7 +204,8 @@ func (e *Engine) rankCandidatesByBalance(ctx context.Context, candidates []strin
 
 func isPermanentMeterError(err error) bool {
 	code := failureCode(err, nil)
-	return code == "METER_INVALID" || code == "METER_TYPE_MISMATCH" || code == "PURCHASE_LIMIT_EXCEEDED" || code == "DENOMINATION_UNAVAILABLE" || code == "ORDER_IN_PROGRESS"
+	return code == "METER_INVALID" || code == "METER_TYPE_MISMATCH" || code == "PURCHASE_LIMIT_EXCEEDED" || code == "DENOMINATION_UNAVAILABLE" || code == "ORDER_IN_PROGRESS" ||
+		code == "PAYMENT_METHOD_UNAVAILABLE" || code == "PAYMENT_METHOD_MISMATCH"
 }
 
 // The meter check reads customer data that is identical from every account, so
@@ -588,6 +589,7 @@ func (a *App) integrationHandler(w http.ResponseWriter, r *http.Request) {
 		candidates, failoverEnabled := a.engine.integrationAccountCandidates(input.Username)
 		var meter M
 		var accountErr error
+		paymentMethods := []M{}
 		usedUser := candidates[0]
 		for idx, cand := range candidates {
 			usedUser = cand
@@ -595,6 +597,11 @@ func (a *App) integrationHandler(w http.ResponseWriter, r *http.Request) {
 			account, err := a.engine.account(cand)
 			if err == nil {
 				meter, err = a.engine.meterWithQuota(r.Context(), account, input.Meter)
+			}
+			if err == nil {
+				if list, catalogueErr := a.engine.paymentMethodCatalogue(r.Context(), account); catalogueErr == nil {
+					paymentMethods = list
+				}
 			}
 			unlock()
 			accountErr = err
@@ -609,7 +616,7 @@ func (a *App) integrationHandler(w http.ResponseWriter, r *http.Request) {
 			failErr(400, accountErr, nil)
 			return
 		}
-		jsonResponse(w, 200, M{"ok": true, "data": M{"username": usedUser, "group": "PRABAYAR", "productCode": "PLN_PREPAID", "meter": input.Meter, "meterNo": meter["meter_no"], "name": meter["name"], "tariff": meter["energy_type"], "powerVA": meter["energy"], "subsidized": meter["is_subsidized"], "purchaseQuota": meter["purchaseQuota"]}})
+		jsonResponse(w, 200, M{"ok": true, "data": M{"username": usedUser, "group": "PRABAYAR", "productCode": "PLN_PREPAID", "meter": input.Meter, "meterNo": meter["meter_no"], "name": meter["name"], "tariff": meter["energy_type"], "powerVA": meter["energy"], "subsidized": meter["is_subsidized"], "purchaseQuota": meter["purchaseQuota"], "paymentMethods": paymentMethods}})
 	case r.Method == http.MethodPost && path == "/check-postpaid":
 		var input struct{ Username, Meter string }
 		if integrationDecode(raw, &input) != nil {

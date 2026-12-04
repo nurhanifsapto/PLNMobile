@@ -62,6 +62,8 @@ func (e *prepareStageError) Unwrap() error { return e.Err }
 
 const prepareStageMeterCheck = "cek meter"
 
+const prepareStageMethodCheck = "cek metode pembayaran"
+
 func canCloseOrder(o *Order) bool {
 	return o.Status == "unknown" || ((o.Status == "pending" || o.Status == "awaiting_payment") && o.Created > 0 && now()-o.Created >= 5*60000)
 }
@@ -385,6 +387,27 @@ func (e *Engine) prepareLocked(ctx context.Context, o *Order) (*Order, error) {
 			return fail(unavailableDenomination(quota))
 		}
 	}
+	stage = prepareStageMethodCheck
+	if entry, gwErr := e.paymentMethodAvailability(ctx, a, o.Method); gwErr != nil {
+		e.diagnostic(o, "payment_method_catalogue_unreadable", M{"catalogueError": failureCode(gwErr, nil)})
+	} else if entry != nil {
+		fields := M{"listed": true}
+		if entry.ActiveKnown {
+			fields["active"] = entry.Active
+		}
+		if entry.LinkedKnown {
+			fields["linked"] = entry.Linked
+		}
+		if entry.FeeKnown {
+			fields["catalogueFee"] = entry.Fee
+		}
+		e.diagnostic(o, "payment_method_checked", fields)
+		if methodErr := paymentMethodFailure(o.Method, entry); methodErr != nil {
+			return fail(methodErr)
+		}
+	} else {
+		e.diagnostic(o, "payment_method_checked", M{"listed": false})
+	}
 	if o.Method == "CIMB_TF" {
 		stage = "penawaran transfer CIMB"
 		if err = e.prepareCIMBTransfer(ctx, a, o); err != nil {
@@ -416,6 +439,9 @@ func (e *Engine) prepareLocked(ctx context.Context, o *Order) (*Order, error) {
 	fee, err := e.pln(ctx, a, "POST", plnCheckFeePath, M{"referenceOrderId": o.Reference, "productName": "prepaid", "paymentMethodCode": methods[o.Method]})
 	if err != nil {
 		return fail(err)
+	}
+	if quoted := quotedGatewayCode(object(fee["data"])); quoted != "" && quoted != gatewayCodeFor(o.Method) {
+		return fail(&Failure{Code: "PAYMENT_METHOD_MISMATCH", Message: fmt.Sprintf("PLN menetapkan metode %s padahal yang diminta %s; penawaran tidak dibuat agar tidak dibayar lewat metode lain", quoted, gatewayCodeFor(o.Method))})
 	}
 	if ref := str(object(fee["data"])["referenceOrderId"]); ref != "" {
 		o.Reference = ref

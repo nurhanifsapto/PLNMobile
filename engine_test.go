@@ -154,6 +154,8 @@ func TestPrepareQuoteContractAndTotal(t *testing.T) {
 	mock(t, e, func(w http.ResponseWriter, r *http.Request) {
 		calls = append(calls, r.URL.Path)
 		switch {
+		case strings.Contains(r.URL.Path, "/payment/gateway/list"):
+			jsonResponse(w, 200, M{"code": 200, "data": []any{}})
 		case strings.Contains(r.URL.Path, "accounts/check"):
 			jsonResponse(w, 200, M{"data": M{"type": "prepaid", "name": "TEST"}})
 		case strings.HasSuffix(r.URL.Path, "denom-list"):
@@ -183,11 +185,11 @@ func TestPrepareQuoteContractAndTotal(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if o.Status != "quoted" || o.Fee != 2500 || len(calls) != 6 {
+	if o.Status != "quoted" || o.Fee != 2500 || len(calls) != 7 {
 		t.Fatalf("unexpected quote %#v calls %v", o, calls)
 	}
 	_, err = e.pay(context.Background(), o.ID, 20000)
-	if err == nil || len(calls) != 6 {
+	if err == nil || len(calls) != 7 {
 		t.Fatal("accepted wrong confirmed total")
 	}
 }

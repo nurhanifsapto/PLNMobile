@@ -86,6 +86,8 @@ func TestMultiAccountFailoverWalletBalanceAndCheck(t *testing.T) {
 				bal = 100000
 			}
 			res = M{"data": M{"isBinded": true, "amount": bal, "balanceType": "CASH"}}
+		case strings.Contains(r.URL.Path, "/payment/gateway/list"):
+			res = M{"code": 200, "data": []any{}}
 		case strings.Contains(r.URL.Path, "/accounts/check/"):
 			if tok == "token-A" {
 				status = 502
@@ -227,6 +229,8 @@ func TestMultiAccountPayLaterPreDebitFailoverAndNoPostDebitFailover(t *testing.T
 		switch {
 		case strings.Contains(r.URL.Path, "/balance/linkedgateway"):
 			res = M{"data": M{"isBinded": true, "amount": nil}}
+		case strings.Contains(r.URL.Path, "/payment/gateway/list"):
+			res = M{"code": 200, "data": []any{}}
 		case strings.Contains(r.URL.Path, "/accounts/check/"):
 			res = M{"data": M{"type": "prepaid", "name": "PELANGGAN TEST", "meter_id": "123456789012", "meter_no": "987654321012"}}
 		case strings.HasSuffix(r.URL.Path, "denom-list"):
@@ -319,6 +323,8 @@ func TestMeterRejectedByPLNDoesNotFailOverToNextAccount(t *testing.T) {
 		switch {
 		case strings.Contains(r.URL.Path, "/balance/linkedgateway"):
 			res = M{"data": M{"isBinded": true, "amount": 100000, "balanceType": "CASH"}}
+		case strings.Contains(r.URL.Path, "/payment/gateway/list"):
+			res = M{"code": 200, "data": []any{}}
 		case strings.Contains(r.URL.Path, "/accounts/check/"):
 			if tok == "token-A" {
 				checksA.Add(1)

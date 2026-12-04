@@ -22,6 +22,8 @@ func TestIntegrationLimitAndDenominationFailureCodes(t *testing.T) {
 	remaining := 0.0
 	mock(t, e, func(w http.ResponseWriter, r *http.Request) {
 		switch {
+		case strings.Contains(r.URL.Path, "/payment/gateway/list"):
+			jsonResponse(w, 200, M{"code": 200, "data": []any{}})
 		case strings.Contains(r.URL.Path, "/accounts/check/"):
 			jsonResponse(w, 200, M{"data": M{"type": "prepaid", "meter_id": "123456789012"}})
 		case strings.HasSuffix(r.URL.Path, "denom-list"):

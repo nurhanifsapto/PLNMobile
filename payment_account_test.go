@@ -40,6 +40,8 @@ func TestPaymentAccountSavedAndReferencesStayOnOriginalAccount(t *testing.T) {
 			t.Error("request used sender's account")
 		}
 		switch {
+		case strings.Contains(r.URL.Path, "/payment/gateway/list"):
+			jsonResponse(w, 200, M{"code": 200, "data": []any{}})
 		case strings.Contains(r.URL.Path, "accounts/check/"):
 			jsonResponse(w, 200, M{"data": M{"type": "prepaid"}})
 		case strings.HasSuffix(r.URL.Path, "denom-list"):
